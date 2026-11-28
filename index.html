@@ -1,0 +1,2541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrewMaster POS | نظام إدارة الكوفي شوب</title>
+
+  <!-- Google Fonts: Cairo (Arabic) & Inter (English) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js for Interactive Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Tailwind Configuration -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            arabic: ['Cairo', 'sans-serif'],
+            english: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            coffee: {
+              50: '#FDF8F5',
+              100: '#F7EDE6',
+              200: '#EBD7C8',
+              300: '#DDB9A0',
+              400: '#CB9371',
+              500: '#B8734B',
+              600: '#9A5937',
+              700: '#7D452B',
+              800: '#653825',
+              900: '#532F21',
+              950: '#2D170F',
+            },
+            amberwarm: {
+              400: '#FBBF24',
+              500: '#D97706',
+              600: '#B45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base Typography & Theme Transitions */
+    :root {
+      --bg-app: #FAF7F2;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F3EDE4;
+      --text-main: #231712;
+      --text-muted: #78655B;
+      --border-color: #E8DFD5;
+    }
+
+    html.dark {
+      --bg-app: #140F0D;
+      --bg-surface: #1F1815;
+      --bg-subtle: #2A201C;
+      --text-main: #F8F4F0;
+      --text-muted: #A8988E;
+      --border-color: #362A24;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    html[dir="rtl"] body {
+      font-family: 'Cairo', sans-serif;
+    }
+
+    html[dir="ltr"] body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(154, 89, 55, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(154, 89, 55, 0.55);
+    }
+
+    /* Print Styles for Receipts & Reports */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-area, #printable-area * {
+        visibility: visible;
+      }
+      #printable-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #fff !important;
+        color: #000 !important;
+        padding: 20px;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    /* Subtle animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row selection:bg-coffee-500 selection:text-white">
+
+  <!-- ==================== DESKTOP SIDEBAR ==================== -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-[#1F1815] border-e border-[#E8DFD5] dark:border-[#362A24] z-30 transition-colors">
+    <!-- Brand Logo -->
+    <div class="p-6 flex items-center gap-3 border-b border-[#E8DFD5] dark:border-[#362A24]">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-coffee-600 to-coffee-800 flex items-center justify-center text-white shadow-md shrink-0">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 8h1a4 4 0 1 1 0 8h-1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="6" y1="2" x2="6" y2="4" stroke-linecap="round"/>
+          <line x1="10" y1="2" x2="10" y2="4" stroke-linecap="round"/>
+          <line x1="14" y1="2" x2="14" y2="4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-extrabold text-lg tracking-tight text-coffee-900 dark:text-coffee-100 leading-tight" data-i18n="brandName">مذاق القهوة</h1>
+        <p class="text-xs text-[#78655B] dark:text-[#A8988E]" data-i18n="brandSubtitle">نظام إدارة الكوفي شوب</p>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="desktop-nav">
+      <!-- Populated dynamically via JS -->
+    </nav>
+
+    <!-- Sidebar Footer Controls -->
+    <div class="p-4 border-t border-[#E8DFD5] dark:border-[#362A24] space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Language Toggle -->
+        <button onclick="toggleLanguage()" class="flex-1 py-2.5 px-3 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] hover:bg-coffee-200 dark:hover:bg-[#3A2C26] text-xs font-bold flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4 text-coffee-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span id="lang-btn-label">English</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] hover:bg-coffee-200 dark:hover:bg-[#3A2C26] text-coffee-700 dark:text-amber-400 transition" title="Toggle Theme">
+          <svg id="theme-icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+          <svg id="theme-icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Reset Demo Data -->
+      <button onclick="confirmResetDemo()" class="w-full py-2 px-3 rounded-xl border border-[#E8DFD5] dark:border-[#362A24] hover:border-red-400 text-xs text-[#78655B] dark:text-[#A8988E] hover:text-red-600 dark:hover:text-red-400 flex items-center justify-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+        <span data-i18n="resetDemo">إعادة ضبط البيانات التجريبية</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MOBILE TOP HEADER ==================== -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-[#1F1815]/95 backdrop-blur-md border-b border-[#E8DFD5] dark:border-[#362A24] px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-coffee-600 to-coffee-800 flex items-center justify-center text-white shadow">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-bold text-base text-coffee-900 dark:text-coffee-100 leading-none" data-i18n="brandName">مذاق القهوة</h1>
+        <span class="text-[11px] text-[#78655B] dark:text-[#A8988E]" id="mobile-page-title">نقطة البيع</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] text-xs font-bold text-coffee-800 dark:text-coffee-100">
+        <span id="mobile-lang-label">EN</span>
+      </button>
+      <button onclick="toggleTheme()" class="p-2 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] text-coffee-700 dark:text-amber-400">
+        <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+        <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button onclick="confirmResetDemo()" class="p-2 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] text-[#78655B] hover:text-red-500" title="Reset Demo">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 lg:ps-64 pb-24 lg:pb-8 min-h-screen">
+    <div class="max-w-[1600px] mx-auto p-4 sm:p-6">
+
+      <!-- ==================== 1. POS / ORDERS VIEW ==================== -->
+      <section id="view-pos" class="view-section animate-fade-up">
+        <div class="flex flex-col xl:flex-row gap-6">
+          <!-- Left / Main: Menu Catalog -->
+          <div class="flex-1 min-w-0">
+            <!-- Header & Search -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-coffee-900 dark:text-white" data-i18n="posTitle">نقطة البيع والطلبات</h2>
+                <p class="text-xs sm:text-sm text-[#78655B] dark:text-[#A8988E]" data-i18n="posSubtitle">اختر المشروبات والمخبوزات لإضافتها إلى الفاتورة</p>
+              </div>
+              <div class="relative w-full sm:w-72">
+                <input type="text" id="pos-search" oninput="renderPosProducts()" class="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-white dark:bg-[#1F1815] border border-[#E8DFD5] dark:border-[#362A24] text-sm focus:outline-none focus:ring-2 focus:ring-coffee-500 transition" data-i18n-placeholder="searchProducts" placeholder="ابحث عن منتج..." />
+                <svg class="w-4 h-4 text-[#78655B] absolute top-3.5 start-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-4 no-scrollbar" id="pos-categories">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Products Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4" id="pos-products-grid">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Right / Sticky: Cart & Checkout Panel (Desktop) -->
+          <div class="hidden xl:block w-[390px] shrink-0">
+            <div class="sticky top-6 bg-white dark:bg-[#1F1815] rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-lg overflow-hidden flex flex-col max-h-[calc(100vh-3rem)]" id="desktop-cart-container">
+              <!-- Cart content injected via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Floating Cart Bar -->
+        <div id="mobile-cart-bar" class="xl:hidden fixed bottom-16 inset-x-3 z-20 transition-transform duration-300">
+          <button onclick="openMobileCart()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-coffee-700 to-coffee-900 text-white shadow-xl flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-bold text-sm" id="mobile-cart-count">0</span>
+              <span class="font-bold text-sm" data-i18n="viewCurrentOrder">عرض الطلب الحالي</span>
+            </div>
+            <span class="font-extrabold text-base" id="mobile-cart-total">0.00 SAR</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 2. PRODUCT MANAGEMENT VIEW ==================== -->
+      <section id="view-products" class="view-section hidden animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-coffee-900 dark:text-white" data-i18n="productsTitle">إدارة قائمة المنتجات</h2>
+            <p class="text-xs sm:text-sm text-[#78655B] dark:text-[#A8988E]" data-i18n="productsSubtitle">إضافة وتعديل الأصناف، الأسعار، التكلفة، وحالة التوفر</p>
+          </div>
+          <button onclick="openProductModal()" class="px-5 py-3 rounded-2xl bg-coffee-700 hover:bg-coffee-800 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-i18n="addNewProduct">إضافة منتج جديد</span>
+          </button>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="bg-white dark:bg-[#1F1815] p-4 rounded-2xl border border-[#E8DFD5] dark:border-[#362A24] mb-5 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <input type="text" id="mgmt-search" oninput="renderProductsTable()" class="w-full ps-10 pe-4 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm focus:outline-none focus:ring-2 focus:ring-coffee-500" data-i18n-placeholder="searchProducts" placeholder="ابحث بالاسم..." />
+            <svg class="w-4 h-4 text-[#78655B] absolute top-3 start-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </div>
+          <select id="mgmt-cat-filter" onchange="renderProductsTable()" class="px-4 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm font-medium focus:outline-none">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <!-- Responsive Products Table / Cards -->
+        <div class="bg-white dark:bg-[#1F1815] rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] overflow-hidden shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-[#F3EDE4]/70 dark:bg-[#2A201C] text-xs font-bold uppercase text-[#78655B] dark:text-[#A8988E] border-b border-[#E8DFD5] dark:border-[#362A24]">
+                  <th class="py-4 px-5 text-start" data-i18n="colProduct">المنتج</th>
+                  <th class="py-4 px-4 text-start" data-i18n="colCategory">التصنيف</th>
+                  <th class="py-4 px-4 text-start" data-i18n="colPrice">سعر البيع</th>
+                  <th class="py-4 px-4 text-start" data-i18n="colCost">التكلفة</th>
+                  <th class="py-4 px-4 text-start" data-i18n="colMargin">هامش الربح</th>
+                  <th class="py-4 px-4 text-center" data-i18n="colStatus">التوفر</th>
+                  <th class="py-4 px-5 text-end" data-i18n="colActions">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="mgmt-products-tbody" class="divide-y divide-[#E8DFD5] dark:divide-[#362A24] text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. ORDERS HISTORY & WORKFLOW VIEW ==================== -->
+      <section id="view-orders" class="view-section hidden animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-coffee-900 dark:text-white" data-i18n="ordersTitle">سجل الطلبات والمتابعة</h2>
+            <p class="text-xs sm:text-sm text-[#78655B] dark:text-[#A8988E]" data-i18n="ordersSubtitle">متابعة حالة تحضير الطلبات الحالية واستعراض الفواتير السابقة</p>
+          </div>
+          <div class="flex flex-wrap gap-2" id="orders-status-tabs">
+            <!-- Status filter tabs -->
+          </div>
+        </div>
+
+        <!-- Search & Date Filter -->
+        <div class="bg-white dark:bg-[#1F1815] p-4 rounded-2xl border border-[#E8DFD5] dark:border-[#362A24] mb-5 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <input type="text" id="orders-search" oninput="renderOrdersList()" class="w-full ps-10 pe-4 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm focus:outline-none focus:ring-2 focus:ring-coffee-500" data-i18n-placeholder="searchOrders" placeholder="بحث برقم الطلب أو رقم الطاولة..." />
+            <svg class="w-4 h-4 text-[#78655B] absolute top-3 start-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </div>
+          <select id="orders-type-filter" onchange="renderOrdersList()" class="px-4 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm font-medium">
+            <option value="all" data-i18n="allOrderTypes">جميع أنواع الطلبات</option>
+            <option value="dine-in" data-i18n="dineIn">محلي (طاولة)</option>
+            <option value="takeaway" data-i18n="takeaway">سفري (Takeaway)</option>
+          </select>
+        </div>
+
+        <!-- Orders Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="orders-grid">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ==================== 4. ACCOUNTING & CASH REGISTER VIEW ==================== -->
+      <section id="view-accounting" class="view-section hidden animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-coffee-900 dark:text-white" data-i18n="accountingTitle">الحسابات والصندوق اليومي</h2>
+            <p class="text-xs sm:text-sm text-[#78655B] dark:text-[#A8988E]" data-i18n="accountingSubtitle">إدارة عهدة الصندوق، المصروفات التشغيلية، وصافي الأرباح</p>
+          </div>
+          <button onclick="openExpenseModal()" class="px-5 py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-i18n="addExpense">تسجيل مصروف جديد</span>
+          </button>
+        </div>
+
+        <!-- Cash Drawer & Financial KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6" id="accounting-kpis">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left: Cash Drawer Opening Balance & P&L Summary -->
+          <div class="space-y-6">
+            <!-- Opening Balance Card -->
+            <div class="bg-white dark:bg-[#1F1815] p-5 rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-sm">
+              <h3 class="font-bold text-base mb-3 flex items-center gap-2 text-coffee-900 dark:text-white">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span data-i18n="cashDrawerSettings">إعدادات درج النقدية (العهدة)</span>
+              </h3>
+              <label class="block text-xs text-[#78655B] dark:text-[#A8988E] mb-1.5" data-i18n="openingBalance">الرصيد الافتتاحي للصندوق (SAR)</label>
+              <div class="flex gap-2">
+                <input type="number" id="opening-balance-input" min="0" step="10" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] font-bold text-sm" />
+                <button onclick="updateOpeningBalance()" class="px-4 py-2.5 rounded-xl bg-coffee-700 hover:bg-coffee-800 text-white text-xs font-bold transition" data-i18n="save">حفظ</button>
+              </div>
+            </div>
+
+            <!-- Profit & Loss Summary Card -->
+            <div class="bg-white dark:bg-[#1F1815] p-5 rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-sm">
+              <h3 class="font-bold text-base mb-4 text-coffee-900 dark:text-white" data-i18n="pnlSummary">ملخص الأرباح والخسائر (الإجمالي)</h3>
+              <div class="space-y-3 text-sm" id="pnl-breakdown">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right (2 Cols): Operational Expenses List -->
+          <div class="lg:col-span-2 bg-white dark:bg-[#1F1815] rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-sm overflow-hidden flex flex-col">
+            <div class="p-5 border-b border-[#E8DFD5] dark:border-[#362A24] flex items-center justify-between">
+              <h3 class="font-bold text-base text-coffee-900 dark:text-white" data-i18n="expensesLog">سجل المصروفات التشغيلية</h3>
+              <span class="text-xs font-semibold px-3 py-1 rounded-full bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-300" id="total-expenses-badge">0.00 SAR</span>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-start border-collapse">
+                <thead>
+                  <tr class="bg-[#F3EDE4]/70 dark:bg-[#2A201C] text-xs font-bold text-[#78655B] dark:text-[#A8988E] border-b border-[#E8DFD5] dark:border-[#362A24]">
+                    <th class="py-3.5 px-4 text-start" data-i18n="expTitle">البند / الوصف</th>
+                    <th class="py-3.5 px-4 text-start" data-i18n="colCategory">التصنيف</th>
+                    <th class="py-3.5 px-4 text-start" data-i18n="expDate">التاريخ</th>
+                    <th class="py-3.5 px-4 text-start" data-i18n="expAmount">المبلغ</th>
+                    <th class="py-3.5 px-4 text-end" data-i18n="colActions">حذف</th>
+                  </tr>
+                </thead>
+                <tbody id="expenses-tbody" class="divide-y divide-[#E8DFD5] dark:divide-[#362A24] text-sm">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. REPORTS & ANALYTICS VIEW ==================== -->
+      <section id="view-reports" class="view-section hidden animate-fade-up">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-coffee-900 dark:text-white" data-i18n="reportsTitle">التقارير والتحليلات الذكية</h2>
+            <p class="text-xs sm:text-sm text-[#78655B] dark:text-[#A8988E]" data-i18n="reportsSubtitle">تحليل المبيعات الأسبوعية، أداء الأصناف، وتصدير البيانات</p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button onclick="exportReportCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="exportCSV">تصدير CSV</span>
+            </button>
+            <button onclick="printFinancialReport()" class="px-4 py-2.5 rounded-xl bg-coffee-700 hover:bg-coffee-800 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-i18n="printReport">طباعة التقرير</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6" id="reports-kpis">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <!-- Sales Trend Chart (2 Cols) -->
+          <div class="lg:col-span-2 bg-white dark:bg-[#1F1815] p-5 rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-sm">
+            <h3 class="font-bold text-base mb-4 text-coffee-900 dark:text-white" data-i18n="salesTrendTitle">مؤشر المبيعات خلال آخر 7 أيام</h3>
+            <div class="relative h-64 sm:h-72 w-full">
+              <canvas id="salesTrendChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Sales by Category Chart -->
+          <div class="bg-white dark:bg-[#1F1815] p-5 rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-sm">
+            <h3 class="font-bold text-base mb-4 text-coffee-900 dark:text-white" data-i18n="categoryShareTitle">توزيع المبيعات حسب التصنيف</h3>
+            <div class="relative h-64 sm:h-72 w-full flex items-center justify-center">
+              <canvas id="categoryShareChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Selling Products Leaderboard -->
+        <div class="bg-white dark:bg-[#1F1815] p-5 sm:p-6 rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-sm">
+          <h3 class="font-bold text-base mb-4 text-coffee-900 dark:text-white" data-i18n="topProductsTitle">المنتجات الأكثر مبيعاً</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="top-products-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-[#1F1815] border-t border-[#E8DFD5] dark:border-[#362A24] z-30 flex items-center justify-around py-1.5 px-1" id="mobile-bottom-nav">
+    <!-- Populated dynamically -->
+  </nav>
+
+  <!-- ==================== MOBILE CART DRAWER MODAL ==================== -->
+  <div id="mobile-cart-drawer" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-xs" onclick="closeMobileCart()"></div>
+    <div class="absolute inset-x-0 bottom-0 top-12 bg-white dark:bg-[#1F1815] rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-fade-up" id="mobile-cart-container">
+      <!-- Cart content cloned/rendered here -->
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCT CUSTOMIZATION MODAL (POS) ==================== -->
+  <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-xs" onclick="closeCustomizeModal()"></div>
+    <div class="relative bg-white dark:bg-[#1F1815] w-full max-w-md rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-2xl overflow-hidden animate-fade-up">
+      <div class="p-5 border-b border-[#E8DFD5] dark:border-[#362A24] flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div id="cust-product-icon" class="w-12 h-12 rounded-2xl bg-coffee-100 dark:bg-[#2A201C] flex items-center justify-center text-2xl"></div>
+          <div>
+            <h3 id="cust-product-name" class="font-extrabold text-base text-coffee-900 dark:text-white"></h3>
+            <p id="cust-product-base-price" class="text-xs font-bold text-coffee-600 dark:text-amber-400"></p>
+          </div>
+        </div>
+        <button onclick="closeCustomizeModal()" class="p-2 rounded-xl hover:bg-[#F3EDE4] dark:hover:bg-[#2A201C]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[65vh] overflow-y-auto">
+        <!-- Size Selection -->
+        <div>
+          <label class="block text-xs font-bold uppercase text-[#78655B] dark:text-[#A8988E] mb-2" data-i18n="selectSize">الحجم</label>
+          <div class="grid grid-cols-3 gap-2" id="cust-size-options">
+            <button type="button" data-size="S" onclick="selectCustomSize('S')" class="cust-size-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition">S (صغير)</button>
+            <button type="button" data-size="M" onclick="selectCustomSize('M')" class="cust-size-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition">M (+3 SAR)</button>
+            <button type="button" data-size="L" onclick="selectCustomSize('L')" class="cust-size-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition">L (+6 SAR)</button>
+          </div>
+        </div>
+
+        <!-- Sugar Level -->
+        <div>
+          <label class="block text-xs font-bold uppercase text-[#78655B] dark:text-[#A8988E] mb-2" data-i18n="sugarLevel">مستوى السكر</label>
+          <div class="grid grid-cols-4 gap-2" id="cust-sugar-options">
+            <button type="button" data-sugar="0%" onclick="selectCustomSugar('0%')" class="cust-sugar-btn py-2 rounded-xl border text-xs font-bold transition">0%</button>
+            <button type="button" data-sugar="50%" onclick="selectCustomSugar('50%')" class="cust-sugar-btn py-2 rounded-xl border text-xs font-bold transition">50%</button>
+            <button type="button" data-sugar="100%" onclick="selectCustomSugar('100%')" class="cust-sugar-btn py-2 rounded-xl border text-xs font-bold transition">100%</button>
+            <button type="button" data-sugar="150%" onclick="selectCustomSugar('150%')" class="cust-sugar-btn py-2 rounded-xl border text-xs font-bold transition">150%</button>
+          </div>
+        </div>
+
+        <!-- Add-ons -->
+        <div>
+          <label class="block text-xs font-bold uppercase text-[#78655B] dark:text-[#A8988E] mb-2" data-i18n="extraAddons">إضافات خاصة</label>
+          <div class="space-y-2" id="cust-addons-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label class="block text-xs font-bold uppercase text-[#78655B] dark:text-[#A8988E] mb-1.5" data-i18n="itemNote">ملاحظات للباريستا</label>
+          <input type="text" id="cust-note-input" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm" data-i18n-placeholder="itemNotePlaceholder" placeholder="مثال: رغوة إضافية، بدون ثلج..." />
+        </div>
+      </div>
+
+      <div class="p-5 border-t border-[#E8DFD5] dark:border-[#362A24] bg-[#FAF7F2] dark:bg-[#140F0D] flex items-center justify-between gap-4">
+        <div>
+          <span class="text-xs text-[#78655B] dark:text-[#A8988E] block" data-i18n="itemTotal">إجمالي الصنف</span>
+          <span id="cust-final-price" class="font-extrabold text-lg text-coffee-800 dark:text-amber-400">0.00 SAR</span>
+        </div>
+        <button onclick="confirmAddCustomizedItem()" class="flex-1 py-3 px-5 rounded-2xl bg-coffee-700 hover:bg-coffee-800 text-white font-bold text-sm shadow-md transition" data-i18n="addToOrder">إضافة للطلب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD/EDIT PRODUCT MODAL ==================== -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-xs" onclick="closeProductModal()"></div>
+    <div class="relative bg-white dark:bg-[#1F1815] w-full max-w-lg rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-2xl overflow-hidden animate-fade-up">
+      <div class="p-5 border-b border-[#E8DFD5] dark:border-[#362A24] flex items-center justify-between">
+        <h3 id="product-modal-title" class="font-extrabold text-lg text-coffee-900 dark:text-white">إضافة منتج جديد</h3>
+        <button onclick="closeProductModal()" class="p-2 rounded-xl hover:bg-[#F3EDE4] dark:hover:bg-[#2A201C]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="product-form" onsubmit="saveProductForm(event)" class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <input type="hidden" id="prod-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold mb-1" data-i18n="prodNameAr">اسم المنتج (عربي) *</label>
+            <input type="text" id="prod-name-ar" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm" placeholder="سبانش لاتيه" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1" data-i18n="prodNameEn">اسم المنتج (إنجليزي) *</label>
+            <input type="text" id="prod-name-en" required dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm" placeholder="Spanish Latte" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold mb-1" data-i18n="colCategory">التصنيف *</label>
+            <select id="prod-category" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1" data-i18n="selectIcon">أيقونة المنتج</label>
+            <div class="grid grid-cols-6 gap-1.5" id="prod-icon-picker">
+              <!-- Icons rendered via JS -->
+            </div>
+            <input type="hidden" id="prod-icon" value="☕" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold mb-1" data-i18n="colPrice">سعر البيع (SAR) *</label>
+            <input type="number" id="prod-price" step="0.5" min="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1" data-i18n="colCost">التكلفة (SAR) *</label>
+            <input type="number" id="prod-cost" step="0.5" min="0" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm font-bold" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <label class="flex items-center gap-2.5 cursor-pointer">
+            <input type="checkbox" id="prod-available" checked class="w-4 h-4 accent-coffee-700 rounded" />
+            <span class="text-sm font-semibold" data-i18n="isAvailable">متوفر حالياً في القائمة</span>
+          </label>
+          <label class="flex items-center gap-2.5 cursor-pointer">
+            <input type="checkbox" id="prod-customizable" checked class="w-4 h-4 accent-coffee-700 rounded" />
+            <span class="text-sm font-semibold" data-i18n="isCustomizable">يدعم تخصيص الحجم والسكر</span>
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-[#E8DFD5] dark:border-[#362A24] flex justify-end gap-2.5">
+          <button type="button" onclick="closeProductModal()" class="px-5 py-2.5 rounded-xl border border-[#E8DFD5] dark:border-[#362A24] text-sm font-bold" data-i18n="cancel">إلغاء</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-coffee-700 hover:bg-coffee-800 text-white text-sm font-bold shadow-md" data-i18n="saveProduct">حفظ المنتج</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ADD EXPENSE MODAL ==================== -->
+  <div id="expense-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-xs" onclick="closeExpenseModal()"></div>
+    <div class="relative bg-white dark:bg-[#1F1815] w-full max-w-md rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-2xl overflow-hidden animate-fade-up">
+      <div class="p-5 border-b border-[#E8DFD5] dark:border-[#362A24] flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-coffee-900 dark:text-white" data-i18n="addExpense">تسجيل مصروف تشغيلي</h3>
+        <button onclick="closeExpenseModal()" class="p-2 rounded-xl hover:bg-[#F3EDE4] dark:hover:bg-[#2A201C]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveExpenseForm(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold mb-1" data-i18n="expTitle">وصف المصروف *</label>
+          <input type="text" id="exp-title" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm" placeholder="شراء حبوب بن إثيوبي 5 كجم" />
+        </div>
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold mb-1" data-i18n="colCategory">التصنيف *</label>
+            <select id="exp-category" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm">
+              <option value="beans" data-i18n="expCatBeans">حبوب القهوة</option>
+              <option value="dairy" data-i18n="expCatDairy">حليب ومشتقاته</option>
+              <option value="packaging" data-i18n="expCatPackaging">أكواب وتغليف</option>
+              <option value="maintenance" data-i18n="expCatMaint">صيانة وتشغيل</option>
+              <option value="other" data-i18n="expCatOther">أخرى</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1" data-i18n="expAmount">المبلغ (SAR) *</label>
+            <input type="number" id="exp-amount" step="0.5" min="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1" data-i18n="expDate">التاريخ *</label>
+          <input type="date" id="exp-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-sm" />
+        </div>
+        <div class="pt-3 border-t border-[#E8DFD5] dark:border-[#362A24] flex justify-end gap-2.5">
+          <button type="button" onclick="closeExpenseModal()" class="px-5 py-2.5 rounded-xl border border-[#E8DFD5] dark:border-[#362A24] text-sm font-bold" data-i18n="cancel">إلغاء</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-md" data-i18n="save">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DIGITAL RECEIPT MODAL ==================== -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/65 backdrop-blur-xs" onclick="closeReceiptModal()"></div>
+    <div class="relative bg-white dark:bg-[#1F1815] w-full max-w-sm rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-2xl overflow-hidden animate-fade-up flex flex-col max-h-[90vh]">
+      <div class="p-4 border-b border-[#E8DFD5] dark:border-[#362A24] flex items-center justify-between no-print">
+        <span class="font-bold text-sm" data-i18n="digitalReceipt">الفاتورة الإلكترونية</span>
+        <button onclick="closeReceiptModal()" class="p-1.5 rounded-xl hover:bg-[#F3EDE4] dark:hover:bg-[#2A201C]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Printable Receipt Content -->
+      <div id="printable-area" class="p-6 overflow-y-auto text-sm bg-white text-neutral-900">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="p-4 border-t border-[#E8DFD5] dark:border-[#362A24] flex gap-2.5 no-print bg-[#FAF7F2] dark:bg-[#140F0D]">
+        <button onclick="window.print()" class="flex-1 py-2.5 px-4 rounded-xl bg-coffee-700 hover:bg-coffee-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span data-i18n="printReceipt">طباعة الفاتورة</span>
+        </button>
+        <button onclick="closeReceiptModal()" class="py-2.5 px-4 rounded-xl border border-[#E8DFD5] dark:border-[#362A24] font-bold text-xs" data-i18n="close">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION DIALOG MODAL ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-xs" onclick="closeConfirmModal()"></div>
+    <div class="relative bg-white dark:bg-[#1F1815] w-full max-w-sm rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] p-6 shadow-2xl animate-fade-up text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <h3 id="confirm-title" class="font-extrabold text-base mb-1.5 text-coffee-900 dark:text-white">تأكيد الإجراء</h3>
+      <p id="confirm-message" class="text-xs text-[#78655B] dark:text-[#A8988E] mb-5"></p>
+      <div class="flex gap-2.5">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl border border-[#E8DFD5] dark:border-[#362A24] text-xs font-bold" data-i18n="cancel">إلغاء</button>
+        <button id="confirm-yes-btn" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed top-4 end-4 z-[60] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    /* ==========================================================================
+       1. INTERNATIONALIZATION (ARABIC & ENGLISH DICTIONARY)
+       ========================================================================== */
+    const I18N = {
+      ar: {
+        brandName: 'مذاق القهوة',
+        brandSubtitle: 'نظام إدارة الكوفي شوب',
+        resetDemo: 'إعادة ضبط البيانات',
+        navPos: 'نقطة البيع',
+        navProducts: 'المنتجات',
+        navOrders: 'الطلبات',
+        navAccounting: 'الحسابات',
+        navReports: 'التقارير',
+        posTitle: 'نقطة البيع والطلبات',
+        posSubtitle: 'اختر المشروبات والمخبوزات لإضافتها إلى الفاتورة',
+        searchProducts: 'ابحث عن منتج بالاسم...',
+        catAll: 'الكل',
+        catHot: 'قهوة ساخنة',
+        catIced: 'قهوة مثلجة',
+        catPastry: 'مخبوزات وحلى',
+        catJuice: 'عصائر طازجة',
+        outOfStock: 'نفد من المخزون',
+        customize: 'تخصيص',
+        quickAdd: 'إضافة',
+        viewCurrentOrder: 'عرض الطلب الحالي',
+        currentOrder: 'الطلب الحالي',
+        clearCart: 'إفراغ',
+        dineIn: 'محلي',
+        takeaway: 'سفري',
+        tableNum: 'رقم الطاولة',
+        emptyCartTitle: 'السلة فارغة حالياً',
+        emptyCartDesc: 'اضغط على أي منتج من القائمة لبدء الطلب',
+        discount: 'الخصم',
+        subtotal: 'المجموع الفرعي',
+        vat: 'ضريبة القيمة المضافة (15%)',
+        grandTotal: 'الإجمالي النهائي',
+        paymentMethod: 'طريقة الدفع',
+        payCash: 'نقدي (كاش)',
+        payCard: 'بطاقة مدى / ائتمان',
+        payWallet: 'محفظة رقمية',
+        cashReceived: 'المبلغ المستلم',
+        cashChange: 'الباقي للعميل',
+        completeOrder: 'إتمام الطلب وإصدار الفاتورة',
+        selectSize: 'اختر الحجم',
+        sugarLevel: 'مستوى السكر',
+        extraAddons: 'إضافات خاصة',
+        addonEspresso: 'إسبريسو إضافي (+4 SAR)',
+        addonOatMilk: 'حليب الشوفان (+3 SAR)',
+        addonCaramel: 'صوص كراميل (+2.5 SAR)',
+        addonWhipped: 'كريمة مخفوقة (+2 SAR)',
+        itemNote: 'ملاحظات للباريستا',
+        itemNotePlaceholder: 'مثال: بدون ثلج، رغوة خفيفة...',
+        itemTotal: 'إجمالي الصنف',
+        addToOrder: 'إضافة إلى الطلب',
+        productsTitle: 'إدارة قائمة المنتجات',
+        productsSubtitle: 'إضافة وتعديل الأصناف، الأسعار، التكلفة، وحالة التوفر',
+        addNewProduct: 'إضافة منتج جديد',
+        editProduct: 'تعديل بيانات المنتج',
+        colProduct: 'المنتج',
+        colCategory: 'التصنيف',
+        colPrice: 'سعر البيع',
+        colCost: 'التكلفة',
+        colMargin: 'هامش الربح',
+        colStatus: 'التوفر',
+        colActions: 'إجراءات',
+        available: 'متوفر',
+        unavailable: 'غير متوفر',
+        prodNameAr: 'اسم المنتج (عربي)',
+        prodNameEn: 'اسم المنتج (إنجليزي)',
+        selectIcon: 'اختر أيقونة',
+        isAvailable: 'متوفر حالياً في القائمة',
+        isCustomizable: 'يدعم تخصيص الحجم والسكر',
+        cancel: 'إلغاء',
+        saveProduct: 'حفظ المنتج',
+        save: 'حفظ',
+        close: 'إغلاق',
+        ordersTitle: 'سجل الطلبات والمتابعة',
+        ordersSubtitle: 'متابعة حالة تحضير الطلبات الحالية واستعراض الفواتير السابقة',
+        searchOrders: 'بحث برقم الطلب أو رقم الطاولة...',
+        allOrderTypes: 'جميع أنواع الطلبات',
+        statusAll: 'الكل',
+        statusPreparing: 'قيد التحضير',
+        statusReady: 'جاهز للتسليم',
+        statusCompleted: 'مكتمل',
+        statusCancelled: 'ملغي',
+        markReady: 'تحديد كجاهز',
+        markCompleted: 'تسليم وإكمال',
+        cancelOrder: 'إلغاء الطلب',
+        viewReceipt: 'الفاتورة',
+        table: 'طاولة',
+        itemsCount: 'أصناف',
+        accountingTitle: 'الحسابات والصندوق اليومي',
+        accountingSubtitle: 'إدارة عهدة الصندوق، المصروفات التشغيلية، وصافي الأرباح',
+        addExpense: 'تسجيل مصروف جديد',
+        cashDrawerSettings: 'إعدادات درج النقدية (العهدة)',
+        openingBalance: 'الرصيد الافتتاحي للصندوق (SAR)',
+        pnlSummary: 'ملخص الأرباح والخسائر (الإجمالي)',
+        expensesLog: 'سجل المصروفات التشغيلية',
+        expTitle: 'البند / الوصف',
+        expDate: 'التاريخ',
+        expAmount: 'المبلغ',
+        expCatBeans: 'حبوب القهوة',
+        expCatDairy: 'حليب ومشتقاته',
+        expCatPackaging: 'أكواب وتغليف',
+        expCatMaint: 'صيانة وتشغيل',
+        expCatOther: 'مصروفات أخرى',
+        kpiCashSales: 'مبيعات الكاش',
+        kpiCardSales: 'مبيعات الشبكة والمحافظ',
+        kpiTotalExpenses: 'إجمالي المصروفات',
+        kpiNetDrawer: 'صافي النقدية بالدرج',
+        totalRevenue: 'إجمالي الإيرادات (بدون ضريبة)',
+        totalCogs: 'تكلفة البضاعة المباعة (COGS)',
+        grossProfit: 'مجمل الربح',
+        operatingExpenses: 'المصروفات التشغيلية',
+        netProfit: 'صافي الربح النهائي',
+        reportsTitle: 'التقارير والتحليلات الذكية',
+        reportsSubtitle: 'تحليل المبيعات الأسبوعية، أداء الأصناف، وتصدير البيانات',
+        exportCSV: 'تصدير CSV',
+        printReport: 'طباعة التقرير',
+        kpiTodayRev: 'مبيعات اليوم',
+        kpiTotalOrders: 'إجمالي الطلبات',
+        kpiAvgOrder: 'متوسط قيمة الطلب',
+        kpiNetProfit: 'صافي الربح',
+        salesTrendTitle: 'مؤشر المبيعات خلال آخر 7 أيام (SAR)',
+        categoryShareTitle: 'توزيع المبيعات حسب التصنيف',
+        topProductsTitle: 'المنتجات الأكثر مبيعاً',
+        soldUnits: 'وحدة مباعة',
+        digitalReceipt: 'الفاتورة الإلكترونية',
+        printReceipt: 'طباعة الفاتورة',
+        receiptHeader: 'مذاق القهوة المختصة',
+        receiptSub: 'فاتورة ضريبية مبسطة',
+        receiptOrderNo: 'رقم الطلب',
+        receiptDate: 'التاريخ والوقت',
+        receiptType: 'نوع الطلب',
+        receiptPayment: 'طريقة الدفع',
+        receiptThanks: 'شكراً لزيارتكم! نتمنى لكم يوماً سعيداً ☕',
+        toastAddedCart: 'تمت إضافة الصنف إلى الطلب',
+        toastOrderDone: 'تم إتمام الطلب بنجاح وإصدار الفاتورة!',
+        toastProductSaved: 'تم حفظ بيانات المنتج بنجاح',
+        toastProductDeleted: 'تم حذف المنتج',
+        toastExpenseSaved: 'تم تسجيل المصروف بنجاح',
+        toastBalanceUpdated: 'تم تحديث الرصيد الافتتاحي للصندوق',
+        toastDemoReset: 'تمت استعادة البيانات التجريبية بنجاح',
+        confirmResetTitle: 'إعادة ضبط البيانات التجريبية؟',
+        confirmResetMsg: 'سيؤدي هذا إلى حذف جميع الطلبات والمصروفات الحالية واستعادة البيانات الافتراضية.',
+        confirmDeleteProdTitle: 'حذف المنتج؟',
+        confirmDeleteProdMsg: 'هل أنت متأكد من حذف هذا المنتج نهائياً من القائمة؟',
+        noOrdersFound: 'لا توجد طلبات مطابقة للبحث الحالي'
+      },
+      en: {
+        brandName: 'BrewMaster Café',
+        brandSubtitle: 'Coffee Shop Management',
+        resetDemo: 'Reset Demo Data',
+        navPos: 'POS & Orders',
+        navProducts: 'Products',
+        navOrders: 'Order History',
+        navAccounting: 'Accounting',
+        navReports: 'Reports',
+        posTitle: 'Point of Sale & Orders',
+        posSubtitle: 'Select specialty drinks & pastries to build an order',
+        searchProducts: 'Search products by name...',
+        catAll: 'All Items',
+        catHot: 'Hot Coffee',
+        catIced: 'Iced Coffee',
+        catPastry: 'Pastries & Sweets',
+        catJuice: 'Fresh Juices',
+        outOfStock: 'Out of Stock',
+        customize: 'Customize',
+        quickAdd: 'Add',
+        viewCurrentOrder: 'View Current Order',
+        currentOrder: 'Current Order',
+        clearCart: 'Clear',
+        dineIn: 'Dine-In',
+        takeaway: 'Takeaway',
+        tableNum: 'Table #',
+        emptyCartTitle: 'Your cart is empty',
+        emptyCartDesc: 'Tap any item from the menu to start an order',
+        discount: 'Discount',
+        subtotal: 'Subtotal',
+        vat: 'VAT (15%)',
+        grandTotal: 'Grand Total',
+        paymentMethod: 'Payment Method',
+        payCash: 'Cash',
+        payCard: 'Card / Mada',
+        payWallet: 'Digital Wallet',
+        cashReceived: 'Cash Tendered',
+        cashChange: 'Change Due',
+        completeOrder: 'Complete Order & Print Receipt',
+        selectSize: 'Select Size',
+        sugarLevel: 'Sugar Level',
+        extraAddons: 'Extra Add-ons',
+        addonEspresso: 'Extra Espresso Shot (+4 SAR)',
+        addonOatMilk: 'Oat Milk (+3 SAR)',
+        addonCaramel: 'Caramel Drizzle (+2.5 SAR)',
+        addonWhipped: 'Whipped Cream (+2 SAR)',
+        itemNote: 'Barista Note',
+        itemNotePlaceholder: 'e.g., No ice, extra hot...',
+        itemTotal: 'Item Total',
+        addToOrder: 'Add to Order',
+        productsTitle: 'Product Menu Management',
+        productsSubtitle: 'Create, edit items, pricing, cost margins, and stock status',
+        addNewProduct: 'Add New Product',
+        editProduct: 'Edit Product',
+        colProduct: 'Product',
+        colCategory: 'Category',
+        colPrice: 'Selling Price',
+        colCost: 'Unit Cost',
+        colMargin: 'Profit Margin',
+        colStatus: 'Availability',
+        colActions: 'Actions',
+        available: 'In Stock',
+        unavailable: 'Out of Stock',
+        prodNameAr: 'Product Name (Arabic)',
+        prodNameEn: 'Product Name (English)',
+        selectIcon: 'Select Icon',
+        isAvailable: 'Currently available on menu',
+        isCustomizable: 'Supports Size & Sugar options',
+        cancel: 'Cancel',
+        saveProduct: 'Save Product',
+        save: 'Save',
+        close: 'Close',
+        ordersTitle: 'Orders History & Workflow',
+        ordersSubtitle: 'Track active preparation queue and review past receipts',
+        searchOrders: 'Search by Order ID or Table #...',
+        allOrderTypes: 'All Order Types',
+        statusAll: 'All',
+        statusPreparing: 'Preparing',
+        statusReady: 'Ready',
+        statusCompleted: 'Completed',
+        statusCancelled: 'Cancelled',
+        markReady: 'Mark Ready',
+        markCompleted: 'Complete Order',
+        cancelOrder: 'Cancel',
+        viewReceipt: 'Receipt',
+        table: 'Table',
+        itemsCount: 'items',
+        accountingTitle: 'Accounting & Cash Register',
+        accountingSubtitle: 'Manage cash drawer float, operational expenses, and net profit',
+        addExpense: 'Record Expense',
+        cashDrawerSettings: 'Cash Drawer Float Settings',
+        openingBalance: 'Opening Cash Balance (SAR)',
+        pnlSummary: 'Profit & Loss Overview (All-Time)',
+        expensesLog: 'Operational Expenses Log',
+        expTitle: 'Description',
+        expDate: 'Date',
+        expAmount: 'Amount',
+        expCatBeans: 'Coffee Beans',
+        expCatDairy: 'Milk & Dairy',
+        expCatPackaging: 'Cups & Packaging',
+        expCatMaint: 'Maintenance & Ops',
+        expCatOther: 'Other Expenses',
+        kpiCashSales: 'Cash Sales',
+        kpiCardSales: 'Card & Wallet Sales',
+        kpiTotalExpenses: 'Total Expenses',
+        kpiNetDrawer: 'Net Cash in Drawer',
+        totalRevenue: 'Net Revenue (Excl. VAT)',
+        totalCogs: 'Cost of Goods Sold (COGS)',
+        grossProfit: 'Gross Profit',
+        operatingExpenses: 'Operating Expenses',
+        netProfit: 'Net Profit',
+        reportsTitle: 'Reports & Smart Analytics',
+        reportsSubtitle: 'Weekly sales trends, product performance, and CSV exports',
+        exportCSV: 'Export CSV',
+        printReport: 'Print Report',
+        kpiTodayRev: "Today's Revenue",
+        kpiTotalOrders: 'Total Orders',
+        kpiAvgOrder: 'Average Order Value',
+        kpiNetProfit: 'Net Profit',
+        salesTrendTitle: '7-Day Sales Revenue Trend (SAR)',
+        categoryShareTitle: 'Sales Breakdown by Category',
+        topProductsTitle: 'Top Selling Products',
+        soldUnits: 'units sold',
+        digitalReceipt: 'Digital Receipt',
+        printReceipt: 'Print Receipt',
+        receiptHeader: 'BrewMaster Specialty Café',
+        receiptSub: 'Simplified Tax Invoice',
+        receiptOrderNo: 'Order #',
+        receiptDate: 'Date & Time',
+        receiptType: 'Order Type',
+        receiptPayment: 'Payment',
+        receiptThanks: 'Thank you for visiting! Have a wonderful day ☕',
+        toastAddedCart: 'Item added to current order',
+        toastOrderDone: 'Order completed & receipt generated!',
+        toastProductSaved: 'Product saved successfully',
+        toastProductDeleted: 'Product removed',
+        toastExpenseSaved: 'Expense recorded successfully',
+        toastBalanceUpdated: 'Opening drawer balance updated',
+        toastDemoReset: 'Demo data restored successfully',
+        confirmResetTitle: 'Reset Demo Data?',
+        confirmResetMsg: 'This will clear current orders and expenses and restore sample data.',
+        confirmDeleteProdTitle: 'Delete Product?',
+        confirmDeleteProdMsg: 'Are you sure you want to permanently remove this product?',
+        noOrdersFound: 'No orders match your current filter'
+      }
+    };
+
+    /* ==========================================================================
+       2. DEFAULT SEED DATA & STATE MANAGEMENT
+       ========================================================================== */
+    const STORAGE_KEY = 'brewmaster_pos_v1';
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'p1', nameAr: 'إسبريسو مزدوج', nameEn: 'Double Espresso', category: 'hot', price: 12, cost: 3.0, icon: '☕', available: true, customizable: true },
+      { id: 'p2', nameAr: 'فلات وايت', nameEn: 'Flat White', category: 'hot', price: 16, cost: 4.5, icon: '🥛', available: true, customizable: true },
+      { id: 'p3', nameAr: 'كابتشينو كلاسيك', nameEn: 'Classic Cappuccino', category: 'hot', price: 17, cost: 4.8, icon: '🤎', available: true, customizable: true },
+      { id: 'p4', nameAr: 'كورتادو', nameEn: 'Cortado', category: 'hot', price: 15, cost: 4.0, icon: '🥃', available: true, customizable: true },
+      { id: 'p5', nameAr: 'V60 قهوة مقطرة', nameEn: 'V60 Pour Over', category: 'hot', price: 21, cost: 6.0, icon: '🫖', available: true, customizable: true },
+      { id: 'p6', nameAr: 'آيس سبانش لاتيه', nameEn: 'Iced Spanish Latte', category: 'iced', price: 22, cost: 6.2, icon: '🧊', available: true, customizable: true },
+      { id: 'p7', nameAr: 'آيس أمريكانو', nameEn: 'Iced Americano', category: 'iced', price: 14, cost: 3.2, icon: '🥤', available: true, customizable: true },
+      { id: 'p8', nameAr: 'كولد برو فاخر', nameEn: 'Signature Cold Brew', category: 'iced', price: 20, cost: 5.5, icon: '🧋', available: true, customizable: true },
+      { id: 'p9', nameAr: 'كراميل ماكياتو مثلج', nameEn: 'Iced Caramel Macchiato', category: 'iced', price: 23, cost: 6.5, icon: '🍮', available: true, customizable: true },
+      { id: 'p10', nameAr: 'كرواسون زبدة فرنسي', nameEn: 'French Butter Croissant', category: 'pastry', price: 14, cost: 4.5, icon: '🥐', available: true, customizable: false },
+      { id: 'p11', nameAr: 'تشيز كيك سان سيباستيان', nameEn: 'San Sebastian Cheesecake', category: 'pastry', price: 26, cost: 8.5, icon: '🍰', available: true, customizable: false },
+      { id: 'p12', nameAr: 'كيكة العسل الروسية', nameEn: 'Russian Honey Cake', category: 'pastry', price: 24, cost: 7.5, icon: '🍯', available: true, customizable: false },
+      { id: 'p13', nameAr: 'كوكيز شوكولاتة بلجيكية', nameEn: 'Belgian Choco Cookie', category: 'pastry', price: 12, cost: 3.5, icon: '🍪', available: false, customizable: false },
+      { id: 'p14', nameAr: 'عصير برتقال طازج', nameEn: 'Fresh Orange Juice', category: 'juice', price: 16, cost: 5.0, icon: '🍊', available: true, customizable: false },
+      { id: 'p15', nameAr: 'موهيتو توت ونعناع', nameEn: 'Berry Mint Mojito', category: 'juice', price: 19, cost: 5.2, icon: '🍹', available: true, customizable: false }
+    ];
+
+    const ADDONS_DATA = [
+      { id: 'espresso', i18n: 'addonEspresso', price: 4 },
+      { id: 'oat', i18n: 'addonOatMilk', price: 3 },
+      { id: 'caramel', i18n: 'addonCaramel', price: 2.5 },
+      { id: 'whipped', i18n: 'addonWhipped', price: 2 }
+    ];
+
+    const ICON_CHOICES = ['☕', '🥛', '🧊', '🥤', '🧋', '🫖', '🥐', '🍰', '🍪', '🍯', '🍊', '🍹'];
+
+    function generateSeedOrders() {
+      const orders = [];
+      const now = new Date();
+      const sampleCombos = [
+        [{ productId: 'p6', qty: 2, size: 'M', sugar: '100%', addons: [], note: '' }, { productId: 'p10', qty: 1, size: 'Standard', sugar: '', addons: [], note: '' }],
+        [{ productId: 'p2', qty: 1, size: 'S', sugar: '0%', addons: ['oat'], note: '' }, { productId: 'p11', qty: 1, size: 'Standard', sugar: '', addons: [], note: '' }],
+        [{ productId: 'p5', qty: 2, size: 'M', sugar: '0%', addons: [], note: '' }],
+        [{ productId: 'p9', qty: 1, size: 'L', sugar: '100%', addons: ['caramel'], note: '' }, { productId: 'p12', qty: 1, size: 'Standard', sugar: '', addons: [], note: '' }],
+        [{ productId: 'p3', qty: 3, size: 'M', sugar: '50%', addons: [], note: '' }, { productId: 'p14', qty: 2, size: 'Standard', sugar: '', addons: [], note: '' }],
+        [{ productId: 'p8', qty: 2, size: 'L', sugar: '0%', addons: [], note: '' }, { productId: 'p15', qty: 1, size: 'Standard', sugar: '', addons: [], note: '' }]
+      ];
+
+      let orderCounter = 1001;
+      for (let dayOffset = 6; dayOffset >= 0; dayOffset--) {
+        const ordersPerDay = dayOffset === 0 ? 4 : Math.floor(Math.random() * 3) + 3;
+        for (let i = 0; i < ordersPerDay; i++) {
+          const d = new Date(now);
+          d.setDate(d.getDate() - dayOffset);
+          d.setHours(9 + i * 2, Math.floor(Math.random() * 55), 0);
+
+          const combo = sampleCombos[(orderCounter + i) % sampleCombos.length];
+          let subtotal = 0;
+          let totalCost = 0;
+          const items = combo.map(c => {
+            const prod = DEFAULT_PRODUCTS.find(p => p.id === c.productId);
+            const sizeExtra = c.size === 'M' ? 3 : (c.size === 'L' ? 6 : 0);
+            const unitPrice = prod.price + sizeExtra;
+            subtotal += unitPrice * c.qty;
+            totalCost += prod.cost * c.qty;
+            return {
+              productId: prod.id,
+              nameAr: prod.nameAr,
+              nameEn: prod.nameEn,
+              category: prod.category,
+              icon: prod.icon,
+              qty: c.qty,
+              size: c.size,
+              sugar: c.sugar,
+              addons: c.addons,
+              note: c.note,
+              unitPrice,
+              unitCost: prod.cost
+            };
+          });
+
+          const vat = +(subtotal * 0.15).toFixed(2);
+          const total = +(subtotal + vat).toFixed(2);
+          const isTodayRecent = dayOffset === 0 && i >= ordersPerDay - 2;
+          const status = isTodayRecent ? (i === ordersPerDay - 1 ? 'preparing' : 'ready') : 'completed';
+
+          orders.push({
+            id: `ORD-${orderCounter++}`,
+            createdAt: d.toISOString(),
+            type: i % 2 === 0 ? 'dine-in' : 'takeaway',
+            tableNumber: i % 2 === 0 ? String((i % 8) + 1) : '',
+            items,
+            discountType: 'percent',
+            discountValue: 0,
+            discountAmount: 0,
+            subtotal: +subtotal.toFixed(2),
+            vat,
+            total,
+            totalCost: +totalCost.toFixed(2),
+            paymentMethod: i % 3 === 0 ? 'cash' : (i % 3 === 1 ? 'card' : 'wallet'),
+            status
+          });
+        }
+      }
+      return orders.reverse();
+    }
+
+    function generateSeedExpenses() {
+      const today = new Date().toISOString().split('T')[0];
+      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+      return [
+        { id: 'e1', title: 'حبوب بن مختص إثيوبي وكولومبي (10 كجم)', category: 'beans', amount: 680, date: yesterday },
+        { id: 'e2', title: 'حليب طازج وحليب شوفان باريستا', category: 'dairy', amount: 240, date: today },
+        { id: 'e3', title: 'أكواب ورقية مزدوجة الجدار وأغطية (1000 كوب)', category: 'packaging', amount: 310, date: yesterday },
+        { id: 'e4', title: 'تنظيف وصيانة دورية لماكينة الإسبريسو', category: 'maintenance', amount: 150, date: today }
+      ];
+    }
+
+    // Application State
+    let state = {
+      lang: 'ar',
+      theme: 'light',
+      activeTab: 'pos',
+      posCategory: 'all',
+      ordersStatusFilter: 'all',
+      openingBalance: 500,
+      products: [],
+      orders: [],
+      expenses: [],
+      cart: [],
+      orderMeta: {
+        type: 'dine-in',
+        tableNumber: '1',
+        discountType: 'percent',
+        discountValue: 0,
+        paymentMethod: 'cash',
+        cashReceived: ''
+      }
+    };
+
+    // Temporary Customization Modal State
+    let custState = {
+      product: null,
+      size: 'M',
+      sugar: '100%',
+      addons: []
+    };
+
+    // Chart instances
+    let salesTrendChartInstance = null;
+    let categoryChartInstance = null;
+
+    /* ==========================================================================
+       3. INITIALIZATION & PERSISTENCE
+       ========================================================================== */
+    function initApp() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+        } catch (e) {
+          seedDefaultState();
+        }
+      } else {
+        seedDefaultState();
+      }
+
+      applyLanguage(state.lang, false);
+      applyTheme(state.theme, false);
+      renderNavigation();
+      switchView(state.activeTab);
+    }
+
+    function seedDefaultState() {
+      state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      state.orders = generateSeedOrders();
+      state.expenses = generateSeedExpenses();
+      state.openingBalance = 500;
+      state.cart = [];
+      saveState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        lang: state.lang,
+        theme: state.theme,
+        activeTab: state.activeTab,
+        openingBalance: state.openingBalance,
+        products: state.products,
+        orders: state.orders,
+        expenses: state.expenses
+      }));
+    }
+
+    function t(key) {
+      return I18N[state.lang][key] || key;
+    }
+
+    function formatCurrency(val) {
+      return `${Number(val || 0).toFixed(2)} SAR`;
+    }
+
+    /* ==========================================================================
+       4. LANGUAGE & THEME CONTROLLERS
+       ========================================================================== */
+    function toggleLanguage() {
+      const nextLang = state.lang === 'ar' ? 'en' : 'ar';
+      applyLanguage(nextLang, true);
+    }
+
+    function applyLanguage(lang, persist = true) {
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+      document.getElementById('lang-btn-label').textContent = lang === 'ar' ? 'English' : 'العربية';
+      document.getElementById('mobile-lang-label').textContent = lang === 'ar' ? 'EN' : 'عربي';
+
+      // Update static elements with data-i18n
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang][key]) el.textContent = I18N[lang][key];
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (I18N[lang][key]) el.placeholder = I18N[lang][key];
+      });
+
+      if (persist) saveState();
+      renderNavigation();
+      refreshCurrentView();
+    }
+
+    function toggleTheme() {
+      const nextTheme = state.theme === 'light' ? 'dark' : 'light';
+      applyTheme(nextTheme, true);
+    }
+
+    function applyTheme(theme, persist = true) {
+      state.theme = theme;
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      if (persist) saveState();
+      if (state.activeTab === 'reports') renderReportsView();
+    }
+
+    /* ==========================================================================
+       5. NAVIGATION & VIEW ROUTING
+       ========================================================================== */
+    const NAV_ITEMS = [
+      {
+        id: 'pos',
+        labelKey: 'navPos',
+        icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`
+      },
+      {
+        id: 'products',
+        labelKey: 'navProducts',
+        icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>`
+      },
+      {
+        id: 'orders',
+        labelKey: 'navOrders',
+        icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>`
+      },
+      {
+        id: 'accounting',
+        labelKey: 'navAccounting',
+        icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>`
+      },
+      {
+        id: 'reports',
+        labelKey: 'navReports',
+        icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`
+      }
+    ];
+
+    function renderNavigation() {
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-bottom-nav');
+      const activeOrdersCount = state.orders.filter(o => o.status === 'preparing' || o.status === 'ready').length;
+
+      desktopNav.innerHTML = NAV_ITEMS.map(item => {
+        const isActive = state.activeTab === item.id;
+        const badge = item.id === 'orders' && activeOrdersCount > 0
+          ? `<span class="ms-auto px-2 py-0.5 text-[11px] font-bold rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'}">${activeOrdersCount}</span>`
+          : '';
+        return `
+          <button onclick="switchView('${item.id}')" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition ${
+            isActive
+              ? 'bg-gradient-to-r from-coffee-700 to-coffee-800 text-white shadow-md'
+              : 'text-[#78655B] dark:text-[#A8988E] hover:bg-[#F3EDE4] dark:hover:bg-[#2A201C] hover:text-coffee-900 dark:hover:text-white'
+          }">
+            ${item.icon}
+            <span>${t(item.labelKey)}</span>
+            ${badge}
+          </button>
+        `;
+      }).join('');
+
+      mobileNav.innerHTML = NAV_ITEMS.map(item => {
+        const isActive = state.activeTab === item.id;
+        const badge = item.id === 'orders' && activeOrdersCount > 0
+          ? `<span class="absolute top-1 end-2 w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">${activeOrdersCount}</span>`
+          : '';
+        return `
+          <button onclick="switchView('${item.id}')" class="relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl transition ${
+            isActive ? 'text-coffee-700 dark:text-amber-400 font-extrabold' : 'text-[#78655B] dark:text-[#A8988E] font-medium'
+          }">
+            ${item.icon}
+            <span class="text-[10px] mt-1">${t(item.labelKey)}</span>
+            ${badge}
+          </button>
+        `;
+      }).join('');
+
+      const currentNavObj = NAV_ITEMS.find(n => n.id === state.activeTab);
+      if (currentNavObj) {
+        document.getElementById('mobile-page-title').textContent = t(currentNavObj.labelKey);
+      }
+    }
+
+    function switchView(viewId) {
+      state.activeTab = viewId;
+      saveState();
+
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) target.classList.remove('hidden');
+
+      renderNavigation();
+      refreshCurrentView();
+    }
+
+    function refreshCurrentView() {
+      if (state.activeTab === 'pos') {
+        renderPosCategories();
+        renderPosProducts();
+        renderCart();
+      } else if (state.activeTab === 'products') {
+        renderProductsView();
+      } else if (state.activeTab === 'orders') {
+        renderOrdersView();
+      } else if (state.activeTab === 'accounting') {
+        renderAccountingView();
+      } else if (state.activeTab === 'reports') {
+        renderReportsView();
+      }
+    }
+
+    /* ==========================================================================
+       6. POS & CART MODULE
+       ========================================================================== */
+    const CATEGORIES = [
+      { id: 'all', labelKey: 'catAll', icon: '✨' },
+      { id: 'hot', labelKey: 'catHot', icon: '☕' },
+      { id: 'iced', labelKey: 'catIced', icon: '🧊' },
+      { id: 'pastry', labelKey: 'catPastry', icon: '🥐' },
+      { id: 'juice', labelKey: 'catJuice', icon: '🍹' }
+    ];
+
+    function renderPosCategories() {
+      const container = document.getElementById('pos-categories');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.posCategory === cat.id;
+        return `
+          <button onclick="setPosCategory('${cat.id}')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 transition shadow-2xs ${
+            active
+              ? 'bg-coffee-700 text-white shadow-md'
+              : 'bg-white dark:bg-[#1F1815] text-[#78655B] dark:text-[#A8988E] border border-[#E8DFD5] dark:border-[#362A24] hover:border-coffee-400'
+          }">
+            <span>${cat.icon}</span>
+            <span>${t(cat.labelKey)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setPosCategory(catId) {
+      state.posCategory = catId;
+      renderPosCategories();
+      renderPosProducts();
+    }
+
+    function renderPosProducts() {
+      const grid = document.getElementById('pos-products-grid');
+      const query = (document.getElementById('pos-search')?.value || '').trim().toLowerCase();
+
+      const filtered = state.products.filter(p => {
+        const matchesCat = state.posCategory === 'all' || p.category === state.posCategory;
+        const matchesSearch = !query || p.nameAr.toLowerCase().includes(query) || p.nameEn.toLowerCase().includes(query);
+        return matchesCat && matchesSearch;
+      });
+
+      grid.innerHTML = filtered.map(prod => {
+        const name = state.lang === 'ar' ? prod.nameAr : prod.nameEn;
+        const catObj = CATEGORIES.find(c => c.id === prod.category);
+        return `
+          <div class="group bg-white dark:bg-[#1F1815] rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] p-4 flex flex-col justify-between transition hover:shadow-lg hover:border-coffee-400 ${!prod.available ? 'opacity-60' : ''}">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div class="w-14 h-14 rounded-2xl bg-[#FAF7F2] dark:bg-[#2A201C] flex items-center justify-center text-3xl group-hover:scale-105 transition-transform">
+                  ${prod.icon}
+                </div>
+                ${!prod.available
+                  ? `<span class="px-2.5 py-1 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-300 text-[10px] font-bold">${t('outOfStock')}</span>`
+                  : `<span class="px-2.5 py-1 rounded-full bg-[#F3EDE4] dark:bg-[#2A201C] text-[#78655B] dark:text-[#A8988E] text-[10px] font-semibold">${catObj ? t(catObj.labelKey) : ''}</span>`
+                }
+              </div>
+              <h3 class="font-extrabold text-sm sm:text-base text-coffee-900 dark:text-white line-clamp-1 mb-1">${name}</h3>
+              <p class="font-extrabold text-coffee-700 dark:text-amber-400 text-sm sm:text-base">${formatCurrency(prod.price)}</p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-[#E8DFD5] dark:border-[#362A24] flex items-center gap-2">
+              ${prod.available ? `
+                ${prod.customizable ? `
+                  <button onclick="openCustomizeModal('${prod.id}')" class="flex-1 py-2 px-2.5 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] hover:bg-coffee-200 dark:hover:bg-[#3A2C26] text-coffee-900 dark:text-coffee-100 text-xs font-bold transition">
+                    ${t('customize')}
+                  </button>
+                ` : ''}
+                <button onclick="quickAddToCart('${prod.id}')" class="${prod.customizable ? 'px-3.5' : 'flex-1'} py-2 rounded-xl bg-coffee-700 hover:bg-coffee-800 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                  ${!prod.customizable ? `<span>${t('quickAdd')}</span>` : ''}
+                </button>
+              ` : `
+                <button disabled class="w-full py-2 rounded-xl bg-neutral-200 dark:bg-neutral-800 text-neutral-400 text-xs font-bold cursor-not-allowed">${t('outOfStock')}</button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickAddToCart(productId) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod || !prod.available) return;
+
+      const defaultSize = prod.customizable ? 'S' : 'Standard';
+      const defaultSugar = prod.customizable ? '100%' : '';
+      addItemToCart({
+        productId: prod.id,
+        nameAr: prod.nameAr,
+        nameEn: prod.nameEn,
+        category: prod.category,
+        icon: prod.icon,
+        qty: 1,
+        size: defaultSize,
+        sugar: defaultSugar,
+        addons: [],
+        note: '',
+        unitPrice: prod.price,
+        unitCost: prod.cost
+      });
+      showToast(t('toastAddedCart'), 'success');
+    }
+
+    function openCustomizeModal(productId) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+      custState = { product: prod, size: 'S', sugar: '100%', addons: [] };
+
+      document.getElementById('cust-product-icon').textContent = prod.icon;
+      document.getElementById('cust-product-name').textContent = state.lang === 'ar' ? prod.nameAr : prod.nameEn;
+      document.getElementById('cust-product-base-price').textContent = formatCurrency(prod.price);
+      document.getElementById('cust-note-input').value = '';
+
+      // Render addons checkboxes
+      const addonsContainer = document.getElementById('cust-addons-list');
+      addonsContainer.innerHTML = ADDONS_DATA.map(addon => `
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-[#E8DFD5] dark:border-[#362A24] hover:bg-[#FAF7F2] dark:hover:bg-[#2A201C] cursor-pointer text-xs font-semibold">
+          <span>${t(addon.i18n)}</span>
+          <input type="checkbox" value="${addon.id}" onchange="toggleCustomAddon('${addon.id}')" class="w-4 h-4 accent-coffee-700 rounded" />
+        </label>
+      `).join('');
+
+      updateCustomizeUI();
+      const modal = document.getElementById('customize-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCustomizeModal() {
+      const modal = document.getElementById('customize-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function selectCustomSize(size) {
+      custState.size = size;
+      updateCustomizeUI();
+    }
+
+    function selectCustomSugar(sugar) {
+      custState.sugar = sugar;
+      updateCustomizeUI();
+    }
+
+    function toggleCustomAddon(addonId) {
+      if (custState.addons.includes(addonId)) {
+        custState.addons = custState.addons.filter(id => id !== addonId);
+      } else {
+        custState.addons.push(addonId);
+      }
+      updateCustomizeUI();
+    }
+
+    function calculateCustomizedUnitPrice() {
+      if (!custState.product) return 0;
+      let price = custState.product.price;
+      if (custState.size === 'M') price += 3;
+      if (custState.size === 'L') price += 6;
+      custState.addons.forEach(aId => {
+        const found = ADDONS_DATA.find(a => a.id === aId);
+        if (found) price += found.price;
+      });
+      return price;
+    }
+
+    function updateCustomizeUI() {
+      document.querySelectorAll('.cust-size-btn').forEach(btn => {
+        const active = btn.dataset.size === custState.size;
+        btn.className = `cust-size-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition ${
+          active ? 'bg-coffee-700 text-white border-coffee-700' : 'border-[#E8DFD5] dark:border-[#362A24] text-[#78655B] dark:text-[#A8988E]'
+        }`;
+      });
+
+      document.querySelectorAll('.cust-sugar-btn').forEach(btn => {
+        const active = btn.dataset.sugar === custState.sugar;
+        btn.className = `cust-sugar-btn py-2 rounded-xl border text-xs font-bold transition ${
+          active ? 'bg-coffee-700 text-white border-coffee-700' : 'border-[#E8DFD5] dark:border-[#362A24] text-[#78655B] dark:text-[#A8988E]'
+        }`;
+      });
+
+      document.getElementById('cust-final-price').textContent = formatCurrency(calculateCustomizedUnitPrice());
+    }
+
+    function confirmAddCustomizedItem() {
+      const p = custState.product;
+      if (!p) return;
+      const unitPrice = calculateCustomizedUnitPrice();
+      const note = document.getElementById('cust-note-input').value.trim();
+
+      addItemToCart({
+        productId: p.id,
+        nameAr: p.nameAr,
+        nameEn: p.nameEn,
+        category: p.category,
+        icon: p.icon,
+        qty: 1,
+        size: custState.size,
+        sugar: custState.sugar,
+        addons: [...custState.addons],
+        note,
+        unitPrice,
+        unitCost: p.cost
+      });
+
+      closeCustomizeModal();
+      showToast(t('toastAddedCart'), 'success');
+    }
+
+    function addItemToCart(newItem) {
+      const signature = `${newItem.productId}-${newItem.size}-${newItem.sugar}-${newItem.addons.sort().join(',')}-${newItem.note}`;
+      const existing = state.cart.find(item => item.signature === signature);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({ ...newItem, signature });
+      }
+      renderCart();
+    }
+
+    function updateCartItemQty(index, delta) {
+      if (!state.cart[index]) return;
+      state.cart[index].qty += delta;
+      if (state.cart[index].qty <= 0) {
+        state.cart.splice(index, 1);
+      }
+      renderCart();
+    }
+
+    function clearCart() {
+      state.cart = [];
+      state.orderMeta.discountValue = 0;
+      state.orderMeta.cashReceived = '';
+      renderCart();
+    }
+
+    function getCartTotals() {
+      const rawSubtotal = state.cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
+      const totalCost = state.cart.reduce((sum, item) => sum + item.unitCost * item.qty, 0);
+      let discountAmount = 0;
+      const discVal = parseFloat(state.orderMeta.discountValue) || 0;
+      if (discVal > 0) {
+        if (state.orderMeta.discountType === 'percent') {
+          discountAmount = Math.min(rawSubtotal, rawSubtotal * (discVal / 100));
+        } else {
+          discountAmount = Math.min(rawSubtotal, discVal);
+        }
+      }
+      const discountedSubtotal = Math.max(0, rawSubtotal - discountAmount);
+      const vat = discountedSubtotal * 0.15;
+      const grandTotal = discountedSubtotal + vat;
+
+      return {
+        rawSubtotal: +rawSubtotal.toFixed(2),
+        discountAmount: +discountAmount.toFixed(2),
+        subtotal: +discountedSubtotal.toFixed(2),
+        vat: +vat.toFixed(2),
+        grandTotal: +grandTotal.toFixed(2),
+        totalCost: +totalCost.toFixed(2)
+      };
+    }
+
+    function renderCart() {
+      const totals = getCartTotals();
+      const totalItemsCount = state.cart.reduce((sum, i) => sum + i.qty, 0);
+
+      // Update mobile floating bar
+      document.getElementById('mobile-cart-count').textContent = totalItemsCount;
+      document.getElementById('mobile-cart-total').textContent = formatCurrency(totals.grandTotal);
+
+      const cartHTML = `
+        <!-- Cart Header -->
+        <div class="p-4 sm:p-5 border-b border-[#E8DFD5] dark:border-[#362A24] flex items-center justify-between bg-[#FAF7F2]/60 dark:bg-[#140F0D]/60">
+          <div class="flex items-center gap-2.5">
+            <h3 class="font-extrabold text-base text-coffee-900 dark:text-white">${t('currentOrder')}</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-coffee-700 text-white text-xs font-bold">${totalItemsCount}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            ${state.cart.length > 0 ? `<button onclick="clearCart()" class="text-xs font-bold text-red-600 dark:text-red-400 hover:underline">${t('clearCart')}</button>` : ''}
+            <button onclick="closeMobileCart()" class="xl:hidden p-1.5 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Order Type & Table -->
+        <div class="px-4 pt-3 pb-2 border-b border-[#E8DFD5] dark:border-[#362A24] flex items-center gap-2">
+          <div class="flex-1 grid grid-cols-2 bg-[#F3EDE4] dark:bg-[#2A201C] p-1 rounded-xl">
+            <button onclick="setOrderType('dine-in')" class="py-1.5 rounded-lg text-xs font-bold transition ${state.orderMeta.type === 'dine-in' ? 'bg-white dark:bg-[#1F1815] text-coffee-800 dark:text-amber-400 shadow-2xs' : 'text-[#78655B]'}">${t('dineIn')}</button>
+            <button onclick="setOrderType('takeaway')" class="py-1.5 rounded-lg text-xs font-bold transition ${state.orderMeta.type === 'takeaway' ? 'bg-white dark:bg-[#1F1815] text-coffee-800 dark:text-amber-400 shadow-2xs' : 'text-[#78655B]'}">${t('takeaway')}</button>
+          </div>
+          ${state.orderMeta.type === 'dine-in' ? `
+            <div class="w-24">
+              <input type="text" value="${state.orderMeta.tableNumber}" onchange="state.orderMeta.tableNumber = this.value" placeholder="${t('tableNum')}" class="w-full px-2.5 py-2 rounded-xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] text-xs font-bold text-center" title="${t('tableNum')}" />
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Cart Items Scrollable List -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-2.5">
+          ${state.cart.length === 0 ? `
+            <div class="py-12 text-center">
+              <div class="text-4xl mb-2">☕</div>
+              <p class="font-bold text-sm text-coffee-900 dark:text-white">${t('emptyCartTitle')}</p>
+              <p class="text-xs text-[#78655B] dark:text-[#A8988E] mt-1">${t('emptyCartDesc')}</p>
+            </div>
+          ` : state.cart.map((item, idx) => {
+            const name = state.lang === 'ar' ? item.nameAr : item.nameEn;
+            const metaBadges = [];
+            if (item.size && item.size !== 'Standard') metaBadges.push(item.size);
+            if (item.sugar) metaBadges.push(`Sugar ${item.sugar}`);
+            if (item.addons && item.addons.length) metaBadges.push(`+${item.addons.length} add-ons`);
+            return `
+              <div class="p-3 rounded-2xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24] flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-2xl shrink-0">${item.icon}</span>
+                  <div class="min-w-0">
+                    <h4 class="font-bold text-xs sm:text-sm text-coffee-900 dark:text-white truncate">${name}</h4>
+                    ${metaBadges.length ? `<p class="text-[10px] text-[#78655B] dark:text-[#A8988E]">${metaBadges.join(' • ')}</p>` : ''}
+                    ${item.note ? `<p class="text-[10px] text-amber-600 dark:text-amber-400 italic truncate">"${item.note}"</p>` : ''}
+                    <p class="text-xs font-extrabold text-coffee-700 dark:text-amber-400 mt-0.5">${formatCurrency(item.unitPrice * item.qty)}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="updateCartItemQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white dark:bg-[#1F1815] border border-[#E8DFD5] dark:border-[#362A24] font-bold text-sm flex items-center justify-center hover:border-red-400">-</button>
+                  <span class="w-6 text-center text-xs font-extrabold">${item.qty}</span>
+                  <button onclick="updateCartItemQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-coffee-700 text-white font-bold text-sm flex items-center justify-center">+</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Cart Checkout Footer -->
+        ${state.cart.length > 0 ? `
+          <div class="p-4 border-t border-[#E8DFD5] dark:border-[#362A24] bg-[#FAF7F2] dark:bg-[#140F0D] space-y-3">
+            <!-- Discount Row -->
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-[#78655B] dark:text-[#A8988E]">${t('discount')}</span>
+              <div class="flex items-center gap-1.5">
+                <select onchange="state.orderMeta.discountType = this.value; renderCart()" class="px-2 py-1 rounded-lg bg-white dark:bg-[#1F1815] border border-[#E8DFD5] dark:border-[#362A24] font-bold">
+                  <option value="percent" ${state.orderMeta.discountType === 'percent' ? 'selected' : ''}>%</option>
+                  <option value="fixed" ${state.orderMeta.discountType === 'fixed' ? 'selected' : ''}>SAR</option>
+                </select>
+                <input type="number" min="0" value="${state.orderMeta.discountValue || ''}" onchange="state.orderMeta.discountValue = this.value; renderCart()" placeholder="0" class="w-16 px-2 py-1 rounded-lg bg-white dark:bg-[#1F1815] border border-[#E8DFD5] dark:border-[#362A24] text-center font-bold" />
+              </div>
+            </div>
+
+            <!-- Totals Breakdown -->
+            <div class="space-y-1 text-xs border-t border-[#E8DFD5] dark:border-[#362A24] pt-2">
+              <div class="flex justify-between text-[#78655B] dark:text-[#A8988E]">
+                <span>${t('subtotal')}</span>
+                <span class="font-semibold">${formatCurrency(totals.subtotal)}</span>
+              </div>
+              <div class="flex justify-between text-[#78655B] dark:text-[#A8988E]">
+                <span>${t('vat')}</span>
+                <span class="font-semibold">${formatCurrency(totals.vat)}</span>
+              </div>
+              <div class="flex justify-between text-base font-extrabold text-coffee-900 dark:text-white pt-1">
+                <span>${t('grandTotal')}</span>
+                <span class="text-coffee-700 dark:text-amber-400">${formatCurrency(totals.grandTotal)}</span>
+              </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="grid grid-cols-3 gap-1.5">
+              ${['cash', 'card', 'wallet'].map(pm => {
+                const labelKey = pm === 'cash' ? 'payCash' : (pm === 'card' ? 'payCard' : 'payWallet');
+                const active = state.orderMeta.paymentMethod === pm;
+                return `
+                  <button onclick="state.orderMeta.paymentMethod = '${pm}'; renderCart()" class="py-2 px-1.5 rounded-xl border text-[11px] font-bold transition ${
+                    active ? 'bg-coffee-700 text-white border-coffee-700' : 'bg-white dark:bg-[#1F1815] border-[#E8DFD5] dark:border-[#362A24] text-[#78655B]'
+                  }">${t(labelKey)}</button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Cash Change Calculator -->
+            ${state.orderMeta.paymentMethod === 'cash' ? `
+              <div class="flex items-center justify-between gap-2 bg-white dark:bg-[#1F1815] p-2 rounded-xl border border-[#E8DFD5] dark:border-[#362A24] text-xs">
+                <input type="number" step="1" min="0" value="${state.orderMeta.cashReceived}" oninput="updateCashChange(this.value, ${totals.grandTotal})" placeholder="${t('cashReceived')}" class="w-28 px-2 py-1 rounded-lg bg-[#FAF7F2] dark:bg-[#140F0D] font-bold" />
+                <div class="text-end">
+                  <span class="text-[10px] text-[#78655B] block">${t('cashChange')}</span>
+                  <span id="cash-change-display" class="font-extrabold text-emerald-600 dark:text-emerald-400">
+                    ${state.orderMeta.cashReceived ? formatCurrency(Math.max(0, parseFloat(state.orderMeta.cashReceived) - totals.grandTotal)) : '0.00 SAR'}
+                  </span>
+                </div>
+              </div>
+            ` : ''}
+
+            <button onclick="completeCheckoutOrder()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-extrabold text-sm shadow-lg transition">
+              ${t('completeOrder')}
+            </button>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('desktop-cart-container').innerHTML = cartHTML;
+      document.getElementById('mobile-cart-container').innerHTML = cartHTML;
+    }
+
+    function setOrderType(type) {
+      state.orderMeta.type = type;
+      renderCart();
+    }
+
+    function updateCashChange(receivedVal, grandTotal) {
+      state.orderMeta.cashReceived = receivedVal;
+      const diff = Math.max(0, (parseFloat(receivedVal) || 0) - grandTotal);
+      document.querySelectorAll('#cash-change-display').forEach(el => {
+        el.textContent = formatCurrency(diff);
+      });
+    }
+
+    function openMobileCart() {
+      document.getElementById('mobile-cart-drawer').classList.remove('hidden');
+    }
+
+    function closeMobileCart() {
+      document.getElementById('mobile-cart-drawer').classList.add('hidden');
+    }
+
+    function completeCheckoutOrder() {
+      if (state.cart.length === 0) return;
+      const totals = getCartTotals();
+      const nextNum = 1001 + state.orders.length;
+
+      const newOrder = {
+        id: `ORD-${nextNum}`,
+        createdAt: new Date().toISOString(),
+        type: state.orderMeta.type,
+        tableNumber: state.orderMeta.type === 'dine-in' ? (state.orderMeta.tableNumber || '1') : '',
+        items: JSON.parse(JSON.stringify(state.cart)),
+        discountType: state.orderMeta.discountType,
+        discountValue: parseFloat(state.orderMeta.discountValue) || 0,
+        discountAmount: totals.discountAmount,
+        subtotal: totals.subtotal,
+        vat: totals.vat,
+        total: totals.grandTotal,
+        totalCost: totals.totalCost,
+        paymentMethod: state.orderMeta.paymentMethod,
+        status: 'preparing'
+      };
+
+      state.orders.unshift(newOrder);
+      clearCart();
+      closeMobileCart();
+      saveState();
+      renderNavigation();
+      showToast(t('toastOrderDone'), 'success');
+      openReceiptModal(newOrder.id);
+    }
+
+    /* ==========================================================================
+       7. DIGITAL RECEIPT MODAL
+       ========================================================================== */
+    function openReceiptModal(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const dateStr = new Date(order.createdAt).toLocaleString(state.lang === 'ar' ? 'ar-SA' : 'en-US');
+      const orderTypeLabel = order.type === 'dine-in' ? `${t('dineIn')} (${t('table')} ${order.tableNumber})` : t('takeaway');
+      const payLabel = order.paymentMethod === 'cash' ? t('payCash') : (order.paymentMethod === 'card' ? t('payCard') : t('payWallet'));
+
+      const receiptHTML = `
+        <div class="text-center border-b border-dashed border-neutral-300 pb-4 mb-4">
+          <div class="text-3xl mb-1">☕</div>
+          <h4 class="font-extrabold text-lg">${t('receiptHeader')}</h4>
+          <p class="text-xs text-neutral-500">${t('receiptSub')}</p>
+        </div>
+
+        <div class="space-y-1.5 text-xs border-b border-dashed border-neutral-300 pb-3 mb-3">
+          <div class="flex justify-between"><span class="text-neutral-500">${t('receiptOrderNo')}:</span><span class="font-bold">${order.id}</span></div>
+          <div class="flex justify-between"><span class="text-neutral-500">${t('receiptDate')}:</span><span class="font-semibold">${dateStr}</span></div>
+          <div class="flex justify-between"><span class="text-neutral-500">${t('receiptType')}:</span><span class="font-semibold">${orderTypeLabel}</span></div>
+          <div class="flex justify-between"><span class="text-neutral-500">${t('receiptPayment')}:</span><span class="font-semibold">${payLabel}</span></div>
+        </div>
+
+        <div class="space-y-2 border-b border-dashed border-neutral-300 pb-3 mb-3">
+          ${order.items.map(item => `
+            <div class="flex justify-between text-xs">
+              <div>
+                <span class="font-bold">${item.qty}x ${state.lang === 'ar' ? item.nameAr : item.nameEn}</span>
+                ${item.size && item.size !== 'Standard' ? `<span class="text-neutral-500 text-[10px]"> (${item.size})</span>` : ''}
+              </div>
+              <span class="font-bold">${formatCurrency(item.unitPrice * item.qty)}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="space-y-1 text-xs mb-4">
+          ${order.discountAmount > 0 ? `<div class="flex justify-between text-emerald-700"><span>${t('discount')}:</span><span>-${formatCurrency(order.discountAmount)}</span></div>` : ''}
+          <div class="flex justify-between text-neutral-600"><span>${t('subtotal')}:</span><span>${formatCurrency(order.subtotal)}</span></div>
+          <div class="flex justify-between text-neutral-600"><span>${t('vat')}:</span><span>${formatCurrency(order.vat)}</span></div>
+          <div class="flex justify-between font-extrabold text-base pt-2 border-t border-neutral-300">
+            <span>${t('grandTotal')}:</span>
+            <span>${formatCurrency(order.total)}</span>
+          </div>
+        </div>
+
+        <div class="text-center text-[11px] text-neutral-500 pt-2">
+          <p>${t('receiptThanks')}</p>
+        </div>
+      `;
+
+      document.getElementById('printable-area').innerHTML = receiptHTML;
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReceiptModal() {
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* ==========================================================================
+       8. PRODUCT MANAGEMENT MODULE (CRUD)
+       ========================================================================== */
+    function renderProductsView() {
+      const catSelect = document.getElementById('mgmt-cat-filter');
+      const currentVal = catSelect.value || 'all';
+      catSelect.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${t(c.labelKey)}</option>`).join('');
+      catSelect.value = currentVal;
+      renderProductsTable();
+    }
+
+    function renderProductsTable() {
+      const tbody = document.getElementById('mgmt-products-tbody');
+      const query = (document.getElementById('mgmt-search')?.value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('mgmt-cat-filter')?.value || 'all';
+
+      const filtered = state.products.filter(p => {
+        const matchesCat = catFilter === 'all' || p.category === catFilter;
+        const matchesSearch = !query || p.nameAr.toLowerCase().includes(query) || p.nameEn.toLowerCase().includes(query);
+        return matchesCat && matchesSearch;
+      });
+
+      tbody.innerHTML = filtered.map(prod => {
+        const catObj = CATEGORIES.find(c => c.id === prod.category);
+        const margin = prod.price > 0 ? Math.round(((prod.price - prod.cost) / prod.price) * 100) : 0;
+        return `
+          <tr class="hover:bg-[#FAF7F2] dark:hover:bg-[#140F0D]/60 transition">
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] flex items-center justify-center text-xl">${prod.icon}</span>
+                <div>
+                  <p class="font-bold text-coffee-900 dark:text-white">${state.lang === 'ar' ? prod.nameAr : prod.nameEn}</p>
+                  <p class="text-xs text-[#78655B] dark:text-[#A8988E]">${state.lang === 'ar' ? prod.nameEn : prod.nameAr}</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-xs font-semibold text-[#78655B] dark:text-[#A8988E]">${catObj ? t(catObj.labelKey) : prod.category}</td>
+            <td class="py-3.5 px-4 font-extrabold text-coffee-800 dark:text-amber-400">${formatCurrency(prod.price)}</td>
+            <td class="py-3.5 px-4 text-xs font-semibold text-[#78655B]">${formatCurrency(prod.cost)}</td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold">${margin}%</span>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="toggleProductAvailability('${prod.id}')" class="px-3 py-1 rounded-full text-xs font-bold transition ${
+                prod.available
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25'
+                  : 'bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25'
+              }">
+                ${prod.available ? t('available') : t('unavailable')}
+              </button>
+            </td>
+            <td class="py-3.5 px-5 text-end">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openProductModal('${prod.id}')" class="p-2 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] hover:bg-coffee-200 text-coffee-800 dark:text-coffee-100 transition" title="Edit">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+                <button onclick="confirmDeleteProduct('${prod.id}')" class="p-2 rounded-xl bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-600 dark:text-red-400 transition" title="Delete">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleProductAvailability(id) {
+      const prod = state.products.find(p => p.id === id);
+      if (!prod) return;
+      prod.available = !prod.available;
+      saveState();
+      renderProductsTable();
+    }
+
+    function openProductModal(productId = null) {
+      const catSelect = document.getElementById('prod-category');
+      catSelect.innerHTML = CATEGORIES.filter(c => c.id !== 'all').map(c => `<option value="${c.id}">${t(c.labelKey)}</option>`).join('');
+
+      const iconPicker = document.getElementById('prod-icon-picker');
+      const existing = productId ? state.products.find(p => p.id === productId) : null;
+      const selectedIcon = existing ? existing.icon : '☕';
+
+      iconPicker.innerHTML = ICON_CHOICES.map(ic => `
+        <button type="button" onclick="selectProductIcon('${ic}')" class="prod-icon-btn h-9 rounded-xl border text-lg flex items-center justify-center transition ${
+          ic === selectedIcon ? 'bg-coffee-700 border-coffee-700' : 'bg-[#FAF7F2] dark:bg-[#140F0D] border-[#E8DFD5] dark:border-[#362A24]'
+        }">${ic}</button>
+      `).join('');
+
+      document.getElementById('product-modal-title').textContent = existing ? t('editProduct') : t('addNewProduct');
+      document.getElementById('prod-id').value = existing ? existing.id : '';
+      document.getElementById('prod-name-ar').value = existing ? existing.nameAr : '';
+      document.getElementById('prod-name-en').value = existing ? existing.nameEn : '';
+      document.getElementById('prod-category').value = existing ? existing.category : 'hot';
+      document.getElementById('prod-icon').value = selectedIcon;
+      document.getElementById('prod-price').value = existing ? existing.price : '';
+      document.getElementById('prod-cost').value = existing ? existing.cost : '';
+      document.getElementById('prod-available').checked = existing ? existing.available : true;
+      document.getElementById('prod-customizable').checked = existing ? existing.customizable : true;
+
+      const modal = document.getElementById('product-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function selectProductIcon(icon) {
+      document.getElementById('prod-icon').value = icon;
+      document.querySelectorAll('.prod-icon-btn').forEach(btn => {
+        if (btn.textContent === icon) {
+          btn.classList.add('bg-coffee-700', 'border-coffee-700');
+        } else {
+          btn.classList.remove('bg-coffee-700', 'border-coffee-700');
+        }
+      });
+    }
+
+    function closeProductModal() {
+      const modal = document.getElementById('product-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveProductForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const payload = {
+        nameAr: document.getElementById('prod-name-ar').value.trim(),
+        nameEn: document.getElementById('prod-name-en').value.trim(),
+        category: document.getElementById('prod-category').value,
+        icon: document.getElementById('prod-icon').value || '☕',
+        price: parseFloat(document.getElementById('prod-price').value) || 0,
+        cost: parseFloat(document.getElementById('prod-cost').value) || 0,
+        available: document.getElementById('prod-available').checked,
+        customizable: document.getElementById('prod-customizable').checked
+      };
+
+      if (id) {
+        const idx = state.products.findIndex(p => p.id === id);
+        if (idx !== -1) state.products[idx] = { ...state.products[idx], ...payload };
+      } else {
+        state.products.unshift({ id: `p-${Date.now()}`, ...payload });
+      }
+
+      saveState();
+      closeProductModal();
+      renderProductsTable();
+      showToast(t('toastProductSaved'), 'success');
+    }
+
+    function confirmDeleteProduct(id) {
+      openConfirmDialog(t('confirmDeleteProdTitle'), t('confirmDeleteProdMsg'), () => {
+        state.products = state.products.filter(p => p.id !== id);
+        saveState();
+        renderProductsTable();
+        showToast(t('toastProductDeleted'), 'info');
+      });
+    }
+
+    /* ==========================================================================
+       9. ORDERS HISTORY & WORKFLOW MODULE
+       ========================================================================== */
+    function renderOrdersView() {
+      const tabs = [
+        { id: 'all', key: 'statusAll' },
+        { id: 'preparing', key: 'statusPreparing' },
+        { id: 'ready', key: 'statusReady' },
+        { id: 'completed', key: 'statusCompleted' },
+        { id: 'cancelled', key: 'statusCancelled' }
+      ];
+
+      document.getElementById('orders-status-tabs').innerHTML = tabs.map(tb => {
+        const active = state.ordersStatusFilter === tb.id;
+        return `
+          <button onclick="state.ordersStatusFilter = '${tb.id}'; renderOrdersView()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+            active ? 'bg-coffee-700 text-white shadow-xs' : 'bg-white dark:bg-[#1F1815] text-[#78655B] border border-[#E8DFD5] dark:border-[#362A24]'
+          }">${t(tb.key)}</button>
+        `;
+      }).join('');
+
+      renderOrdersList();
+    }
+
+    function renderOrdersList() {
+      const grid = document.getElementById('orders-grid');
+      const query = (document.getElementById('orders-search')?.value || '').trim().toLowerCase();
+      const typeFilter = document.getElementById('orders-type-filter')?.value || 'all';
+
+      const filtered = state.orders.filter(o => {
+        const matchStatus = state.ordersStatusFilter === 'all' || o.status === state.ordersStatusFilter;
+        const matchType = typeFilter === 'all' || o.type === typeFilter;
+        const matchSearch = !query || o.id.toLowerCase().includes(query) || (o.tableNumber && o.tableNumber.includes(query));
+        return matchStatus && matchType && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-16 text-center text-[#78655B] dark:text-[#A8988E] font-bold">${t('noOrdersFound')}</div>`;
+        return;
+      }
+
+      const statusBadgeStyles = {
+        preparing: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+        ready: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300',
+        completed: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
+        cancelled: 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300'
+      };
+
+      const statusLabelMap = {
+        preparing: 'statusPreparing',
+        ready: 'statusReady',
+        completed: 'statusCompleted',
+        cancelled: 'statusCancelled'
+      };
+
+      grid.innerHTML = filtered.map(order => {
+        const timeStr = new Date(order.createdAt).toLocaleTimeString(state.lang === 'ar' ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+        const dateStr = new Date(order.createdAt).toLocaleDateString(state.lang === 'ar' ? 'ar-SA' : 'en-US');
+
+        return `
+          <div class="bg-white dark:bg-[#1F1815] rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] p-5 flex flex-col justify-between shadow-xs hover:shadow-md transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                  <span class="font-extrabold text-base text-coffee-900 dark:text-white">${order.id}</span>
+                  <span class="text-xs text-[#78655B] dark:text-[#A8988E] block">${dateStr} • ${timeStr}</span>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${statusBadgeStyles[order.status]}">${t(statusLabelMap[order.status])}</span>
+              </div>
+
+              <div class="flex items-center gap-2 mb-3 text-xs font-semibold text-[#78655B] dark:text-[#A8988E]">
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF7F2] dark:bg-[#140F0D]">
+                  ${order.type === 'dine-in' ? `🍽️ ${t('dineIn')} (${t('table')} ${order.tableNumber})` : `🛍️ ${t('takeaway')}`}
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF7F2] dark:bg-[#140F0D]">
+                  💳 ${order.paymentMethod.toUpperCase()}
+                </span>
+              </div>
+
+              <div class="space-y-1.5 border-t border-b border-[#E8DFD5] dark:border-[#362A24] py-3 my-3 text-xs max-h-32 overflow-y-auto">
+                ${order.items.map(it => `
+                  <div class="flex justify-between">
+                    <span class="font-semibold">${it.qty}x ${state.lang === 'ar' ? it.nameAr : it.nameEn}</span>
+                    <span class="text-[#78655B]">${formatCurrency(it.unitPrice * it.qty)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs text-[#78655B]">${t('grandTotal')}</span>
+                <span class="font-extrabold text-base text-coffee-800 dark:text-amber-400">${formatCurrency(order.total)}</span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                ${order.status === 'preparing' ? `
+                  <button onclick="updateOrderStatus('${order.id}', 'ready')" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">${t('markReady')}</button>
+                  <button onclick="updateOrderStatus('${order.id}', 'cancelled')" class="py-2 px-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 text-xs font-bold">${t('cancelOrder')}</button>
+                ` : ''}
+                ${order.status === 'ready' ? `
+                  <button onclick="updateOrderStatus('${order.id}', 'completed')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">${t('markCompleted')}</button>
+                ` : ''}
+                <button onclick="openReceiptModal('${order.id}')" class="${(order.status === 'completed' || order.status === 'cancelled') ? 'flex-1' : ''} py-2 px-3.5 rounded-xl bg-[#F3EDE4] dark:bg-[#2A201C] hover:bg-coffee-200 text-coffee-900 dark:text-coffee-100 text-xs font-bold transition">
+                  🧾 ${t('viewReceipt')}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = newStatus;
+      saveState();
+      renderNavigation();
+      renderOrdersList();
+    }
+
+    /* ==========================================================================
+       10. ACCOUNTING & CASH REGISTER MODULE
+       ========================================================================== */
+    function renderAccountingView() {
+      const validOrders = state.orders.filter(o => o.status !== 'cancelled');
+      const cashSales = validOrders.filter(o => o.paymentMethod === 'cash').reduce((s, o) => s + o.total, 0);
+      const cardSales = validOrders.filter(o => o.paymentMethod !== 'cash').reduce((s, o) => s + o.total, 0);
+      const totalExpenses = state.expenses.reduce((s, e) => s + e.amount, 0);
+      const netDrawerCash = state.openingBalance + cashSales - totalExpenses;
+
+      const netRevenue = validOrders.reduce((s, o) => s + o.subtotal, 0);
+      const totalCogs = validOrders.reduce((s, o) => s + (o.totalCost || 0), 0);
+      const grossProfit = netRevenue - totalCogs;
+      const netProfit = grossProfit - totalExpenses;
+
+      document.getElementById('opening-balance-input').value = state.openingBalance;
+      document.getElementById('total-expenses-badge').textContent = formatCurrency(totalExpenses);
+
+      document.getElementById('accounting-kpis').innerHTML = [
+        { label: t('kpiCashSales'), val: formatCurrency(cashSales), color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10', icon: '💵' },
+        { label: t('kpiCardSales'), val: formatCurrency(cardSales), color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-500/10', icon: '💳' },
+        { label: t('kpiTotalExpenses'), val: formatCurrency(totalExpenses), color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/10', icon: '📉' },
+        { label: t('kpiNetDrawer'), val: formatCurrency(netDrawerCash), color: 'text-coffee-800 dark:text-amber-400', bg: 'bg-amber-500/15', icon: '🗄️' }
+      ].map(k => `
+        <div class="bg-white dark:bg-[#1F1815] p-5 rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-[#78655B] dark:text-[#A8988E]">${k.label}</span>
+            <span class="w-9 h-9 rounded-xl ${k.bg} flex items-center justify-center text-lg">${k.icon}</span>
+          </div>
+          <p class="text-xl font-extrabold ${k.color}">${k.val}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('pnl-breakdown').innerHTML = `
+        <div class="flex justify-between py-2 border-b border-[#E8DFD5] dark:border-[#362A24]">
+          <span class="text-[#78655B] dark:text-[#A8988E]">${t('totalRevenue')}</span>
+          <span class="font-bold">${formatCurrency(netRevenue)}</span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-[#E8DFD5] dark:border-[#362A24]">
+          <span class="text-[#78655B] dark:text-[#A8988E]">${t('totalCogs')}</span>
+          <span class="font-bold text-red-600 dark:text-red-400">-${formatCurrency(totalCogs)}</span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-[#E8DFD5] dark:border-[#362A24]">
+          <span class="font-bold">${t('grossProfit')}</span>
+          <span class="font-extrabold text-coffee-800 dark:text-coffee-200">${formatCurrency(grossProfit)}</span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-[#E8DFD5] dark:border-[#362A24]">
+          <span class="text-[#78655B] dark:text-[#A8988E]">${t('operatingExpenses')}</span>
+          <span class="font-bold text-red-600 dark:text-red-400">-${formatCurrency(totalExpenses)}</span>
+        </div>
+        <div class="flex justify-between pt-2 text-base font-extrabold">
+          <span>${t('netProfit')}</span>
+          <span class="${netProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600'}">${formatCurrency(netProfit)}</span>
+        </div>
+      `;
+
+      const expCatMap = {
+        beans: 'expCatBeans',
+        dairy: 'expCatDairy',
+        packaging: 'expCatPackaging',
+        maintenance: 'expCatMaint',
+        other: 'expCatOther'
+      };
+
+      document.getElementById('expenses-tbody').innerHTML = state.expenses.map(exp => `
+        <tr class="hover:bg-[#FAF7F2] dark:hover:bg-[#140F0D]/60">
+          <td class="py-3.5 px-4 font-bold text-coffee-900 dark:text-white">${exp.title}</td>
+          <td class="py-3.5 px-4 text-xs"><span class="px-2.5 py-1 rounded-full bg-[#F3EDE4] dark:bg-[#2A201C] font-semibold">${t(expCatMap[exp.category] || 'expCatOther')}</span></td>
+          <td class="py-3.5 px-4 text-xs text-[#78655B]">${exp.date}</td>
+          <td class="py-3.5 px-4 font-extrabold text-red-600 dark:text-red-400">-${formatCurrency(exp.amount)}</td>
+          <td class="py-3.5 px-4 text-end">
+            <button onclick="deleteExpense('${exp.id}')" class="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateOpeningBalance() {
+      const val = parseFloat(document.getElementById('opening-balance-input').value);
+      if (!isNaN(val) && val >= 0) {
+        state.openingBalance = val;
+        saveState();
+        renderAccountingView();
+        showToast(t('toastBalanceUpdated'), 'success');
+      }
+    }
+
+    function openExpenseModal() {
+      document.getElementById('exp-title').value = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+      const modal = document.getElementById('expense-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeExpenseModal() {
+      const modal = document.getElementById('expense-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveExpenseForm(e) {
+      e.preventDefault();
+      state.expenses.unshift({
+        id: `exp-${Date.now()}`,
+        title: document.getElementById('exp-title').value.trim(),
+        category: document.getElementById('exp-category').value,
+        amount: parseFloat(document.getElementById('exp-amount').value) || 0,
+        date: document.getElementById('exp-date').value
+      });
+      saveState();
+      closeExpenseModal();
+      renderAccountingView();
+      showToast(t('toastExpenseSaved'), 'success');
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+      renderAccountingView();
+    }
+
+    /* ==========================================================================
+       11. REPORTS & ANALYTICS MODULE (CHART.JS + CSV EXPORT)
+       ========================================================================== */
+    function renderReportsView() {
+      const validOrders = state.orders.filter(o => o.status !== 'cancelled');
+      const todayStr = new Date().toISOString().split('T')[0];
+      const todayOrders = validOrders.filter(o => o.createdAt.startsWith(todayStr));
+      const todayRev = todayOrders.reduce((s, o) => s + o.total, 0);
+      const totalRev = validOrders.reduce((s, o) => s + o.total, 0);
+      const avgOrder = validOrders.length ? totalRev / validOrders.length : 0;
+
+      const netRevenue = validOrders.reduce((s, o) => s + o.subtotal, 0);
+      const totalCogs = validOrders.reduce((s, o) => s + (o.totalCost || 0), 0);
+      const totalExpenses = state.expenses.reduce((s, e) => s + e.amount, 0);
+      const netProfit = netRevenue - totalCogs - totalExpenses;
+
+      document.getElementById('reports-kpis').innerHTML = [
+        { label: t('kpiTodayRev'), val: formatCurrency(todayRev), icon: '📈', color: 'text-coffee-800 dark:text-amber-400' },
+        { label: t('kpiTotalOrders'), val: validOrders.length, icon: '🧾', color: 'text-blue-600 dark:text-blue-400' },
+        { label: t('kpiAvgOrder'), val: formatCurrency(avgOrder), icon: '☕', color: 'text-purple-600 dark:text-purple-400' },
+        { label: t('kpiNetProfit'), val: formatCurrency(netProfit), icon: '💰', color: 'text-emerald-600 dark:text-emerald-400' }
+      ].map(k => `
+        <div class="bg-white dark:bg-[#1F1815] p-5 rounded-3xl border border-[#E8DFD5] dark:border-[#362A24] shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-[#78655B] dark:text-[#A8988E]">${k.label}</span>
+            <span class="text-xl">${k.icon}</span>
+          </div>
+          <p class="text-xl sm:text-2xl font-extrabold ${k.color}">${k.val}</p>
+        </div>
+      `).join('');
+
+      renderCharts(validOrders);
+      renderTopProducts(validOrders);
+    }
+
+    function renderCharts(validOrders) {
+      const isDark = state.theme === 'dark';
+      const textColor = isDark ? '#A8988E' : '#78655B';
+      const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+
+      // 1. Last 7 Days Sales Trend
+      const labels = [];
+      const dailyData = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = d.toISOString().split('T')[0];
+        labels.push(d.toLocaleDateString(state.lang === 'ar' ? 'ar-SA' : 'en-US', { month: 'short', day: 'numeric' }));
+        const daySum = validOrders.filter(o => o.createdAt.startsWith(iso)).reduce((s, o) => s + o.total, 0);
+        dailyData.push(+daySum.toFixed(2));
+      }
+
+      if (salesTrendChartInstance) salesTrendChartInstance.destroy();
+      const ctx1 = document.getElementById('salesTrendChart').getContext('2d');
+      salesTrendChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'SAR',
+            data: dailyData,
+            backgroundColor: '#9A5937',
+            hoverBackgroundColor: '#D97706',
+            borderRadius: 10,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // 2. Category Breakdown
+      const catTotals = { hot: 0, iced: 0, pastry: 0, juice: 0 };
+      validOrders.forEach(o => {
+        o.items.forEach(it => {
+          if (catTotals[it.category] !== undefined) {
+            catTotals[it.category] += it.unitPrice * it.qty;
+          }
+        });
+      });
+
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      const ctx2 = document.getElementById('categoryShareChart').getContext('2d');
+      categoryChartInstance = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: [t('catHot'), t('catIced'), t('catPastry'), t('catJuice')],
+          datasets: [{
+            data: [catTotals.hot, catTotals.iced, catTotals.pastry, catTotals.juice],
+            backgroundColor: ['#7D452B', '#0284C7', '#D97706', '#10B981'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: textColor, font: { size: 11, weight: 'bold' } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTopProducts(validOrders) {
+      const productMap = {};
+      validOrders.forEach(o => {
+        o.items.forEach(it => {
+          if (!productMap[it.productId]) {
+            productMap[it.productId] = {
+              nameAr: it.nameAr,
+              nameEn: it.nameEn,
+              icon: it.icon,
+              qty: 0,
+              revenue: 0
+            };
+          }
+          productMap[it.productId].qty += it.qty;
+          productMap[it.productId].revenue += it.unitPrice * it.qty;
+        });
+      });
+
+      const sorted = Object.values(productMap).sort((a, b) => b.qty - a.qty).slice(0, 6);
+      const maxQty = sorted.length ? sorted[0].qty : 1;
+
+      document.getElementById('top-products-list').innerHTML = sorted.map((item, idx) => {
+        const pct = Math.round((item.qty / maxQty) * 100);
+        return `
+          <div class="p-3.5 rounded-2xl bg-[#FAF7F2] dark:bg-[#140F0D] border border-[#E8DFD5] dark:border-[#362A24]">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-coffee-700 text-white text-xs font-extrabold flex items-center justify-center">#${idx + 1}</span>
+                <span class="text-xl">${item.icon}</span>
+                <span class="font-bold text-sm text-coffee-900 dark:text-white">${state.lang === 'ar' ? item.nameAr : item.nameEn}</span>
+              </div>
+              <div class="text-end">
+                <span class="font-extrabold text-xs text-coffee-700 dark:text-amber-400 block">${formatCurrency(item.revenue)}</span>
+                <span class="text-[11px] text-[#78655B]">${item.qty} ${t('soldUnits')}</span>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#E8DFD5] dark:bg-[#2A201C] overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-coffee-600 to-amber-500 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportReportCSV() {
+      const headers = ['Order ID', 'Date', 'Type', 'Subtotal (SAR)', 'VAT (SAR)', 'Total (SAR)', 'Payment', 'Status'];
+      const rows = state.orders.map(o => [
+        o.id,
+        new Date(o.createdAt).toISOString(),
+        o.type,
+        o.subtotal,
+        o.vat,
+        o.total,
+        o.paymentMethod,
+        o.status
+      ]);
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `coffee_shop_sales_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function printFinancialReport() {
+      const validOrders = state.orders.filter(o => o.status !== 'cancelled');
+      const totalRev = validOrders.reduce((s, o) => s + o.total, 0);
+      const totalExp = state.expenses.reduce((s, e) => s + e.amount, 0);
+
+      document.getElementById('printable-area').innerHTML = `
+        <div class="text-center border-b pb-4 mb-4">
+          <h3 class="font-extrabold text-lg">${t('receiptHeader')}</h3>
+          <p class="text-xs text-neutral-500">${t('reportsTitle')} - ${new Date().toLocaleDateString()}</p>
+        </div>
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between"><span>${t('kpiTotalOrders')}:</span><span class="font-bold">${validOrders.length}</span></div>
+          <div class="flex justify-between"><span>${t('grandTotal')}:</span><span class="font-bold">${formatCurrency(totalRev)}</span></div>
+          <div class="flex justify-between"><span>${t('kpiTotalExpenses')}:</span><span class="font-bold">${formatCurrency(totalExp)}</span></div>
+        </div>
+      `;
+      window.print();
+    }
+
+    /* ==========================================================================
+       12. MODALS & TOAST HELPERS
+       ========================================================================== */
+    function confirmResetDemo() {
+      openConfirmDialog(t('confirmResetTitle'), t('confirmResetMsg'), () => {
+        seedDefaultState();
+        refreshCurrentView();
+        renderNavigation();
+        showToast(t('toastDemoReset'), 'success');
+      });
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const yesBtn = document.getElementById('confirm-yes-btn');
+      yesBtn.onclick = () => {
+        closeConfirmModal();
+        onConfirm();
+      };
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'success'
+        ? 'bg-emerald-700 text-white'
+        : 'bg-coffee-800 text-white';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2.5 animate-fade-up ${bg}`;
+      toast.innerHTML = `<span>${type === 'success' ? '✅' : 'ℹ️'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
